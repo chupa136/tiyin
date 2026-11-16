@@ -15,7 +15,7 @@ import {
 } from "./actions";
 
 /** Логин и пароль — один раз, крупно, с кнопкой копирования. */
-function Credentials({ login, password }: { login?: string; password: string }) {
+export function Credentials({ login, password }: { login?: string; password: string }) {
   const [copied, setCopied] = useState(false);
   const text = login ? `${login} / ${password}` : password;
   return (
