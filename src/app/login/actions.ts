@@ -44,6 +44,9 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     return fail(lock ? t.login.locked(LOGIN_LOCK_MINUTES) : t.login.invalid);
   }
 
+  // Только после верного пароля — иначе по сообщению можно было бы проверять, есть ли логин
+  if (user.blockedAt) return fail(t.login.blocked);
+
   await db.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
   await createSession(user.id);
   // Переход делает форма полной перезагрузкой (см. login-form.tsx).

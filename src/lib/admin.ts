@@ -1,9 +1,12 @@
-// Админка платформы (этап 10): только для user.isAdmin. Права проверяются здесь и в каждом действии.
+// Админка платформы: только для user.isAdmin. Права проверяются здесь и в каждом действии.
 import "server-only";
+import type { Prisma, Role } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { requireUser, type CurrentUser } from "@/lib/auth";
 import { dayToDbDate, type DayString } from "@/lib/dates";
 import { db } from "@/lib/db";
+import type { Period } from "@/lib/period";
+import { reportListSelect } from "@/lib/queries";
 import { summarize, type Totals } from "@/lib/report-rules";
 
 /** Для страниц: не админ — на главную. */
@@ -19,72 +22,247 @@ export async function adminOrNull(): Promise<CurrentUser | null> {
   return user.isAdmin ? user : null;
 }
 
-export type AdminOrg = {
+/** Запись в журнал действий админа. */
+export function logAdmin(adminId: string, action: string, targetType: string, targetId: string, summary: string) {
+  return db.adminLog.create({ data: { adminId, action, targetType, targetId, summary } });
+}
+
+const EMPTY: Totals = { count: 0, currencies: {} };
+
+type Group = { key: string; amount: number; currency: string; paymentTypeCode: string; count: number };
+function totalsByKey(groups: Group[]): Map<string, Totals> {
+  const { rows } = summarize(groups.map((g) => ({ ...g, label: "" })));
+  return new Map(rows.map((r) => [r.key, r]));
+}
+
+// ---------- Обзор: плитки ----------
+
+export async function adminKpis(today: DayString) {
+  const day = { businessDate: dayToDbDate(today) };
+  const [groups, masters, duplicates, late, orgs, blockedUsers, users] = await Promise.all([
+    db.report.groupBy({
+      by: ["currency", "paymentTypeCode"],
+      where: { ...day, deletedAt: null },
+      _sum: { amount: true },
+      _count: { _all: true },
+    }),
+    db.report.findMany({ where: { ...day, deletedAt: null }, distinct: ["masterId"], select: { masterId: true } }),
+    db.report.count({ where: { ...day, deletedAt: null, duplicateOfId: { not: null }, duplicateDismissed: false } }),
+    db.report.count({ where: { ...day, deletedAt: null, isLate: true } }),
+    db.organization.count({ where: { archivedAt: null, business: { blockedAt: null } } }),
+    db.user.count({ where: { blockedAt: { not: null } } }),
+    db.user.count(),
+  ]);
+  const today_ =
+    totalsByKey(
+      groups.map((g) => ({ key: "all", amount: g._sum.amount ?? 0, currency: g.currency, paymentTypeCode: g.paymentTypeCode, count: g._count._all })),
+    ).get("all") ?? EMPTY;
+  return { today: today_, activeMasters: masters.length, duplicates, late, orgs, blockedUsers, users };
+}
+
+// ---------- Обзор: дерево владелец → барбершоп → точки → люди ----------
+
+export type TreeMember = {
+  membershipId: string;
+  userId: string;
+  name: string;
+  login: string;
+  role: Role;
+  active: boolean;
+  blocked: boolean;
+};
+
+export type TreeOrg = {
   id: string;
   name: string;
-  archived: boolean;
-  staff: number;
+  blocked: boolean;
+  reports: number;
   today: Totals;
+  members: TreeMember[];
 };
 
-export type AdminBusiness = {
+export type TreeBusiness = {
   id: string;
   name: string;
-  owner: { name: string; login: string };
-  orgs: AdminOrg[];
+  blocked: boolean;
+  owner: { id: string; name: string; login: string; blocked: boolean };
+  orgs: TreeOrg[];
 };
 
-/** Все барбершопы с точками: сотрудники и оплаты за сегодня. */
-export async function adminOverview(today: DayString) {
-  const [businesses, staff, todayGroups, users] = await Promise.all([
+export async function adminTree(today: DayString): Promise<TreeBusiness[]> {
+  const [businesses, todayGroups, reportCounts] = await Promise.all([
     db.business.findMany({
       orderBy: { createdAt: "asc" },
       select: {
         id: true,
         name: true,
-        owner: { select: { name: true, login: true } },
-        organizations: { orderBy: { name: "asc" }, select: { id: true, name: true, archivedAt: true } },
+        blockedAt: true,
+        owner: { select: { id: true, name: true, login: true, blockedAt: true } },
+        organizations: {
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            name: true,
+            archivedAt: true,
+            memberships: {
+              orderBy: [{ active: "desc" }, { role: "asc" }, { user: { name: "asc" } }],
+              select: {
+                id: true,
+                role: true,
+                active: true,
+                user: { select: { id: true, name: true, login: true, blockedAt: true } },
+              },
+            },
+          },
+        },
       },
     }),
-    db.membership.groupBy({ by: ["organizationId"], where: { active: true }, _count: { _all: true } }),
     db.report.groupBy({
       by: ["organizationId", "currency", "paymentTypeCode"],
       where: { businessDate: dayToDbDate(today), deletedAt: null },
       _sum: { amount: true },
       _count: { _all: true },
     }),
-    db.user.count(),
+    db.report.groupBy({ by: ["organizationId"], _count: { _all: true } }),
   ]);
 
-  const staffOf = new Map(staff.map((s) => [s.organizationId, s._count._all]));
-  const { rows } = summarize(
+  const todayOf = totalsByKey(
     todayGroups.map((g) => ({
       key: g.organizationId,
-      label: "",
       amount: g._sum.amount ?? 0,
       currency: g.currency,
       paymentTypeCode: g.paymentTypeCode,
       count: g._count._all,
     })),
   );
-  const todayOf = new Map(rows.map((r) => [r.key, r]));
-  const empty: Totals = { count: 0, currencies: {} };
+  const reportsOf = new Map(reportCounts.map((r) => [r.organizationId, r._count._all]));
 
-  const list: AdminBusiness[] = businesses.map((b) => ({
+  return businesses.map((b) => ({
     id: b.id,
     name: b.name,
-    owner: b.owner,
+    blocked: b.blockedAt !== null,
+    owner: { id: b.owner.id, name: b.owner.name, login: b.owner.login, blocked: b.owner.blockedAt !== null },
     orgs: b.organizations.map((o) => ({
       id: o.id,
       name: o.name,
-      archived: o.archivedAt !== null,
-      staff: staffOf.get(o.id) ?? 0,
-      today: todayOf.get(o.id) ?? empty,
+      blocked: o.archivedAt !== null,
+      reports: reportsOf.get(o.id) ?? 0,
+      today: todayOf.get(o.id) ?? EMPTY,
+      members: o.memberships.map((m) => ({
+        membershipId: m.id,
+        userId: m.user.id,
+        name: m.user.name,
+        login: m.user.login,
+        role: m.role,
+        active: m.active,
+        blocked: m.user.blockedAt !== null,
+      })),
     })),
   }));
+}
 
+// ---------- Отчёты всех точек ----------
+
+export const ADMIN_FLAGS = ["duplicates", "late", "deleted", "photo"] as const;
+export type AdminFlag = (typeof ADMIN_FLAGS)[number];
+export type AdminReportFilters = { orgId?: string; type?: string; flag?: AdminFlag; q?: string };
+export const ADMIN_PAGE = 50;
+
+function adminReportWhere(period: Period, f: AdminReportFilters): Prisma.ReportWhereInput {
+  const flag: Prisma.ReportWhereInput =
+    f.flag === "duplicates"
+      ? { duplicateOfId: { not: null }, duplicateDismissed: false, deletedAt: null }
+      : f.flag === "late"
+        ? { isLate: true }
+        : f.flag === "deleted"
+          ? { deletedAt: { not: null } }
+          : f.flag === "photo"
+            ? { photoPath: { not: null }, photoDeletedAt: null }
+            : {};
   return {
-    businesses: list,
-    counts: { businesses: list.length, orgs: list.reduce((n, b) => n + b.orgs.length, 0), users },
+    businessDate: { gte: dayToDbDate(period.from), lte: dayToDbDate(period.to) },
+    ...(f.orgId ? { organizationId: f.orgId } : {}),
+    ...(f.type ? { paymentTypeCode: f.type } : {}),
+    ...(f.q
+      ? {
+          OR: [
+            { master: { name: { contains: f.q, mode: "insensitive" } } },
+            { master: { login: { contains: f.q.toLowerCase() } } },
+            { comment: { contains: f.q, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+    ...flag,
   };
+}
+
+export async function adminReports(period: Period, f: AdminReportFilters, page: number) {
+  const where = adminReportWhere(period, f);
+  const [reports, total, groups] = await Promise.all([
+    db.report.findMany({
+      where,
+      select: { ...reportListSelect, businessDate: true },
+      orderBy: [{ businessDate: "desc" }, { deviceCreatedAt: "desc" }],
+      skip: (page - 1) * ADMIN_PAGE,
+      take: ADMIN_PAGE,
+    }),
+    db.report.count({ where }),
+    db.report.groupBy({
+      by: ["currency", "paymentTypeCode"],
+      where: { ...where, deletedAt: f.flag === "deleted" ? { not: null } : null },
+      _sum: { amount: true },
+      _count: { _all: true },
+    }),
+  ]);
+  const totals =
+    totalsByKey(
+      groups.map((g) => ({ key: "t", amount: g._sum.amount ?? 0, currency: g.currency, paymentTypeCode: g.paymentTypeCode, count: g._count._all })),
+    ).get("t") ?? EMPTY;
+  return { reports, total, totals, pages: Math.max(1, Math.ceil(total / ADMIN_PAGE)) };
+}
+
+/** Все точки для фильтра: «Барбершоп — Точка». */
+export function allOrgs() {
+  return db.organization.findMany({
+    orderBy: [{ business: { name: "asc" } }, { name: "asc" }],
+    select: { id: true, name: true, business: { select: { name: true } } },
+  });
+}
+
+// ---------- Пользователи ----------
+
+export async function adminUsers(q: string) {
+  const query = q.trim();
+  return db.user.findMany({
+    where: query
+      ? { OR: [{ name: { contains: query, mode: "insensitive" } }, { login: { contains: query.toLowerCase() } }] }
+      : {},
+    orderBy: [{ isAdmin: "desc" }, { name: "asc" }],
+    take: 300,
+    select: {
+      id: true,
+      name: true,
+      login: true,
+      isAdmin: true,
+      blockedAt: true,
+      mustChangePassword: true,
+      createdAt: true,
+      ownedBusinesses: { select: { name: true } },
+      memberships: {
+        orderBy: { active: "desc" },
+        select: { role: true, active: true, organization: { select: { name: true, archivedAt: true } } },
+      },
+      _count: { select: { reportsAsMaster: true, reportsCreated: true } },
+    },
+  });
+}
+
+// ---------- Журнал ----------
+
+export function adminLogList(limit = 300) {
+  return db.adminLog.findMany({
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    select: { id: true, action: true, targetType: true, summary: true, createdAt: true, admin: { select: { name: true } } },
+  });
 }

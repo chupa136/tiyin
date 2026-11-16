@@ -38,6 +38,8 @@ model User {
   failedLogins       Int       @default(0)
   lockedUntil        DateTime?
   lastOrganizationId String?
+  /// Заблокирован админом: войти нельзя, все сессии сброшены. История остаётся.
+  blockedAt          DateTime?
   createdAt          DateTime  @default(now())
 
   sessions            Session[]
@@ -48,6 +50,7 @@ model User {
   reportsAsMaster     Report[]         @relation("ReportMaster")
   reportsCreated      Report[]         @relation("ReportCreatedBy")
   revisions           ReportRevision[]
+  adminLogs           AdminLog[]
 }
 
 model Session {
@@ -66,6 +69,8 @@ model Business {
   name      String
   ownerId   String
   owner     User     @relation(fields: [ownerId], references: [id])
+  /// Заблокирован админом: все его точки недоступны сотрудникам. Данные остаются.
+  blockedAt DateTime?
   createdAt DateTime @default(now())
 
   organizations Organization[]
@@ -180,4 +185,19 @@ model ReportRevision {
   changedAt   DateTime       @default(now())
 
   @@index([reportId])
+}
+
+/// Журнал действий админа: кто, что и над чем сделал.
+model AdminLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  admin      User     @relation(fields: [adminId], references: [id])
+  action     String
+  targetType String
+  targetId   String
+  /// Что было видно на момент действия (имя, логин, название) — чтобы читалось и после удаления
+  summary    String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }

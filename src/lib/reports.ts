@@ -23,7 +23,7 @@ export class InputError extends Error {}
 /** Права из БД: активные членства пользователя. Для API, где нет getContext(). */
 export async function loadActor(userId: string, isAdmin: boolean): Promise<Actor> {
   const memberships = await db.membership.findMany({
-    where: { userId, active: true, organization: { archivedAt: null } },
+    where: { userId, active: true, organization: { archivedAt: null, business: { blockedAt: null } } },
     select: { organizationId: true, role: true, active: true },
   });
   return { userId, isAdmin, memberships };

@@ -26,7 +26,7 @@ export type AppContext = {
  *  allowMustChange — без этого точки читались бы из БД дважды за рендер. */
 const loadMemberships = cache(async (userId: string): Promise<OrgMembership[]> => {
   const rows = await db.membership.findMany({
-    where: { userId, active: true, organization: { archivedAt: null } },
+    where: { userId, active: true, organization: { archivedAt: null, business: { blockedAt: null } } },
     select: {
       organizationId: true,
       role: true,

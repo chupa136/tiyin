@@ -57,12 +57,15 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
           isAdmin: true,
           mustChangePassword: true,
           lastOrganizationId: true,
+          blockedAt: true,
         },
       },
     },
   });
   const now = Date.now();
   if (!session || session.expiresAt.getTime() <= now) return null;
+  // Заблокированный — как не вошедший (сессии и так удаляются при блокировке; это страховка)
+  if (session.user.blockedAt) return null;
 
   // Скользящий срок: продлеваем, если осталось меньше половины. Cookie продлевает proxy.ts.
   if (session.expiresAt.getTime() - now < SESSION_RENEW_DAYS * DAY_MS) {
@@ -71,7 +74,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       data: { expiresAt: new Date(now + SESSION_DAYS * DAY_MS) },
     });
   }
-  return session.user;
+  const { id, login, name, isAdmin, mustChangePassword, lastOrganizationId } = session.user;
+  return { id, login, name, isAdmin, mustChangePassword, lastOrganizationId };
 });
 
 /** Для страниц и действий: без входа — на /login; временный пароль — на смену пароля. */
