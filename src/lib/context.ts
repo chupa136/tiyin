@@ -8,6 +8,7 @@ import type { Actor } from "@/lib/permissions";
 export type OrgMembership = {
   organizationId: string;
   orgName: string;
+  businessId: string;
   role: Role;
   largeAmountKgs: number;
   largeAmountUsd: number;
@@ -29,7 +30,7 @@ export const getContext = cache(async (allowMustChange = false): Promise<AppCont
     select: {
       organizationId: true,
       role: true,
-      organization: { select: { name: true, largeAmountKgs: true, largeAmountUsd: true } },
+      organization: { select: { name: true, businessId: true, largeAmountKgs: true, largeAmountUsd: true } },
     },
     orderBy: { organization: { name: "asc" } },
   });
@@ -37,6 +38,7 @@ export const getContext = cache(async (allowMustChange = false): Promise<AppCont
   const memberships: OrgMembership[] = rows.map((m) => ({
     organizationId: m.organizationId,
     orgName: m.organization.name,
+    businessId: m.organization.businessId,
     role: m.role,
     largeAmountKgs: m.organization.largeAmountKgs,
     largeAmountUsd: m.organization.largeAmountUsd,

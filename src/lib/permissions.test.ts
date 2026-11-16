@@ -4,6 +4,7 @@ import {
   canCreateReport,
   canEditReport,
   canManageMember,
+  canResetPassword,
   canRestoreReport,
   canViewOrg,
   canViewReport,
@@ -91,6 +92,16 @@ describe("правка отчёта", () => {
   it("восстановление — только руководство", () => {
     expect(canRestoreReport(manager, report({ deleted: true }), "MASTER")).toBe(true);
     expect(canRestoreReport(master, report({ deleted: true }), "MASTER")).toBe(false);
+  });
+});
+
+describe("сброс пароля", () => {
+  it("только сотруднику, который работает исключительно в этом бизнесе", () => {
+    expect(canResetPassword(manager, A, "MASTER", "biz1", ["biz1"])).toBe(true);
+    expect(canResetPassword(manager, A, "MASTER", "biz1", ["biz1", "biz1"])).toBe(true);
+    expect(canResetPassword(manager, A, "MASTER", "biz1", ["biz1", "biz2"])).toBe(false);
+    expect(canResetPassword(owner, A, "MANAGER", "biz1", ["biz2", "biz1"])).toBe(false);
+    expect(canResetPassword(manager, A, "MANAGER", "biz1", ["biz1"])).toBe(false);
   });
 });
 

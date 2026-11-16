@@ -98,7 +98,7 @@ export function InviteForm({ roles }: { roles: Role[] }) {
   );
 }
 
-export function MemberActions({ userId, name }: { userId: string; name: string }) {
+export function MemberActions({ userId, name, canReset }: { userId: string; name: string; canReset: boolean }) {
   const [pending, start] = useTransition();
   const [state, setState] = useState<SimpleState>({});
 
@@ -110,14 +110,16 @@ export function MemberActions({ userId, name }: { userId: string; name: string }
   return (
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
-        <Button
-          variant="secondary"
-          className="flex-1 text-sm"
-          disabled={pending}
-          onClick={() => run(t.team.confirmReset(name), () => resetPasswordAction(userId))}
-        >
-          {t.team.resetPassword}
-        </Button>
+        {canReset && (
+          <Button
+            variant="secondary"
+            className="flex-1 text-sm"
+            disabled={pending}
+            onClick={() => run(t.team.confirmReset(name), () => resetPasswordAction(userId))}
+          >
+            {t.team.resetPassword}
+          </Button>
+        )}
         <Button
           variant="danger"
           className="flex-1 text-sm"

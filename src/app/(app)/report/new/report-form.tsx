@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { PhotoPicker } from "@/components/photo-picker";
 import { Button, ErrorText, Field, Input, Select, SuccessText } from "@/components/ui";
 import { COMMENT_MAX_LENGTH, CURRENCIES, type CurrencyCode } from "@/config/app";
 import { t } from "@/i18n";
+import { uploadPhoto } from "@/lib/image";
 import { formatMoney, parseAmount } from "@/lib/money";
 
 export type ReportFormProps = {
@@ -55,26 +58,31 @@ export function ReportForm({ organizationId, orgName, showOrgName, paymentTypes,
   const [paymentType, setPaymentType] = useState(paymentTypes[0] ?? "QR");
   const [comment, setComment] = useState("");
   const [masterId, setMasterId] = useState("");
-  const [pending, setPending] = useState(false);
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [pending, setPending] = useState<false | "report" | "photo">(false);
   const [error, setError] = useState<string>();
   const [success, setSuccess] = useState<string>();
+  const [photoFailedId, setPhotoFailedId] = useState<string>();
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(undefined);
     setSuccess(undefined);
+    setPhotoFailedId(undefined);
 
     const minor = parseAmount(amount);
     if (minor === null) return setError(t.report.invalidAmount);
     if (minor > largeAmount[currency] && !window.confirm(t.report.confirmLarge(formatMoney(minor, currency)))) return;
+    if (paymentType === "QR" && !photo && !window.confirm(t.photo.noPhotoConfirm)) return;
 
-    setPending(true);
+    const id = crypto.randomUUID();
+    setPending("report");
     try {
       const res = await fetch("/api/reports", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          id: crypto.randomUUID(),
+          id,
           organizationId,
           masterId: masterId || undefined,
           amount: minor,
@@ -88,11 +96,18 @@ export function ReportForm({ organizationId, orgName, showOrgName, paymentTypes,
       if (!res.ok) return setError(res.status === 403 ? t.common.forbidden : t.common.error);
 
       const data: { duplicateOfId: string | null } = await res.json();
+      // Отчёт уже на сервере — форму очищаем сразу; фото отправляем вторым запросом.
+      setAmount("");
+      setComment("");
+      if (photo) {
+        setPending("photo");
+        // Фото очищаем в любом случае, иначе оно уйдёт со следующим отчётом.
+        if (!(await uploadPhoto(id, photo))) setPhotoFailedId(id);
+        setPhoto(null);
+      }
       setSuccess(
         `${t.report.saved}: ${formatMoney(minor, currency)}${data.duplicateOfId ? ` (${t.report.duplicate})` : ""}`,
       );
-      setAmount("");
-      setComment("");
       router.refresh();
     } catch {
       setError(t.common.networkError);
@@ -155,11 +170,21 @@ export function ReportForm({ organizationId, orgName, showOrgName, paymentTypes,
         />
       </Field>
 
+      <PhotoPicker value={photo} onChange={setPhoto} highlight={paymentType === "QR"} />
+
       <ErrorText>{error}</ErrorText>
       <SuccessText>{success}</SuccessText>
+      {photoFailedId && (
+        <p role="alert" className="rounded-xl bg-warning/10 px-3 py-2 text-sm text-warning">
+          {t.photo.uploadFailed}{" "}
+          <Link href={`/reports/${photoFailedId}`} className="font-medium underline">
+            {t.photo.openReport}
+          </Link>
+        </p>
+      )}
 
-      <Button type="submit" disabled={pending} className="min-h-14 text-lg">
-        {pending ? t.common.loading : t.report.submit}
+      <Button type="submit" disabled={!!pending} className="min-h-14 text-lg">
+        {pending === "photo" ? t.photo.uploading : pending ? t.common.loading : t.report.submit}
       </Button>
     </form>
   );

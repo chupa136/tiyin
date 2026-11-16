@@ -12,6 +12,7 @@ import {
   type Actor,
   type ReportForAccess,
 } from "@/lib/permissions";
+import { isJpeg, photoRelPath, savePhoto } from "@/lib/photos";
 import { isLateReport, normalizeDeviceTime, snapshotOf } from "@/lib/report-rules";
 
 // Любое изменение отчёта — только через функции этого файла (TZ 10.2): здесь пишется история.
@@ -231,6 +232,41 @@ export async function restoreReport(actor: Actor, id: string) {
       data: { deletedAt: null, deletedById: null, version: { increment: 1 } },
     });
   });
+}
+
+/**
+ * Можно ли прикрепить/заменить фото.
+ * Первое фото — тот, кто внёс отчёт, в любой день (офлайн-отчёт с фото может дойти назавтра).
+ * Замена существующего — по правилам правки.
+ */
+function canAttachPhoto(
+  actor: Actor,
+  loaded: NonNullable<Awaited<ReturnType<typeof loadForAccess>>>,
+): boolean {
+  const { report, access, masterRole } = loaded;
+  if (access.deleted) return false;
+  if (!report.photoPath && report.createdById === actor.userId && isActiveIn(actor, report.organizationId)) return true;
+  return canEditReport(actor, access, todayInBishkek(), masterRole);
+}
+
+function isActiveIn(actor: Actor, organizationId: string): boolean {
+  return actor.memberships.some((m) => m.organizationId === organizationId && m.active);
+}
+
+export async function canAttachPhotoTo(actor: Actor, id: string): Promise<boolean> {
+  const loaded = await loadForAccess(id);
+  return !!loaded && canAttachPhoto(actor, loaded);
+}
+
+export async function attachPhoto(actor: Actor, id: string, bytes: Uint8Array) {
+  const loaded = await loadForAccess(id);
+  if (!loaded || !canAttachPhoto(actor, loaded)) throw new AccessError("photo");
+  if (!isJpeg(bytes)) throw new InputError("not jpeg");
+
+  const { report } = loaded;
+  const rel = photoRelPath(report.organizationId, report.businessDate, report.id);
+  await savePhoto(rel, bytes);
+  await db.report.update({ where: { id }, data: { photoPath: rel, photoUploadedAt: new Date(), photoDeletedAt: null } });
 }
 
 export async function dismissDuplicate(actor: Actor, id: string) {

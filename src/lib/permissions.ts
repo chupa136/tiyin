@@ -101,6 +101,23 @@ export function canManageMember(actor: Actor, organizationId: string, targetRole
   return canActOnMember(roleIn(actor, organizationId), targetRole);
 }
 
+/**
+ * Сброс пароля: аккаунт один на все точки, поэтому сбрасывать можно только тому,
+ * кто работает исключительно в точках этого бизнеса (решение пользователя, TZ 2.2).
+ * `targetBusinessIds` — бизнесы всех активных точек сотрудника.
+ */
+export function canResetPassword(
+  actor: Actor,
+  organizationId: string,
+  targetRole: Role,
+  businessId: string,
+  targetBusinessIds: string[],
+): boolean {
+  if (actor.isAdmin) return true;
+  if (!canManageMember(actor, organizationId, targetRole)) return false;
+  return targetBusinessIds.every((b) => b === businessId);
+}
+
 /** Какие роли актор может выдавать в точке (для формы «новый сотрудник»). */
 export function assignableRoles(actor: Actor, organizationId: string): Role[] {
   return (["MANAGER", "MASTER"] as const).filter((r) => canManageMember(actor, organizationId, r));

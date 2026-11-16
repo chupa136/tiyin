@@ -1,9 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
+import { PhotoPicker } from "@/components/photo-picker";
 import { Button, ErrorText, Field, Input, Select, SuccessText } from "@/components/ui";
 import { COMMENT_MAX_LENGTH, CURRENCIES, type CurrencyCode } from "@/config/app";
 import { t } from "@/i18n";
+import { uploadPhoto } from "@/lib/image";
 import {
   deleteReportAction,
   dismissDuplicateAction,
@@ -63,6 +66,38 @@ export function EditReportForm({
         {pending ? t.common.loading : t.common.save}
       </Button>
     </form>
+  );
+}
+
+/** Добавить или заменить фото у существующего отчёта. */
+export function PhotoUpload({ id, hasPhoto }: { id: string; hasPhoto: boolean }) {
+  const router = useRouter();
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string }>();
+
+  async function send() {
+    if (!photo) return;
+    setPending(true);
+    const ok = await uploadPhoto(id, photo);
+    setPending(false);
+    setMessage({ ok, text: ok ? t.photo.uploaded : t.common.error });
+    if (ok) {
+      setPhoto(null);
+      router.refresh();
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <PhotoPicker value={photo} onChange={setPhoto} label={hasPhoto ? t.photo.replace : t.photo.add} />
+      {photo && (
+        <Button onClick={send} disabled={pending}>
+          {pending ? t.photo.uploading : t.common.save}
+        </Button>
+      )}
+      {message && (message.ok ? <SuccessText>{message.text}</SuccessText> : <ErrorText>{message.text}</ErrorText>)}
+    </div>
   );
 }
 

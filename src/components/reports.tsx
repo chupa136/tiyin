@@ -69,6 +69,7 @@ export function TotalsLines({ totals, compact = false }: { totals: Totals; compa
 export function ReportBadges({ r }: { r: ReportListItem }) {
   return (
     <span className="flex flex-wrap gap-1">
+      {r.photoPath && !r.photoDeletedAt && <Badge>📷 {t.photo.badge}</Badge>}
       {r.deletedAt && <Badge tone="danger">{t.report.deleted}</Badge>}
       {r.editedAt && !r.deletedAt && <Badge>{t.report.edited}</Badge>}
       {r.duplicateOfId && !r.duplicateDismissed && !r.deletedAt && <Badge tone="warning">{t.report.duplicate}</Badge>}

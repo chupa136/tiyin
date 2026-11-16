@@ -5,8 +5,9 @@ import { refresh } from "next/cache";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
-import { canManageMember } from "@/lib/permissions";
+import { canManageMember, canResetPassword } from "@/lib/permissions";
 import { LOGIN_RE, generatePassword, hashPassword, normalizeLogin } from "@/lib/password";
+import { businessesOf } from "@/lib/queries";
 
 export type CreateMemberState = { error?: string; created?: { name: string; login: string; password: string } };
 export type SimpleState = { error?: string; ok?: boolean; password?: string };
@@ -19,7 +20,12 @@ function parseRole(v: FormDataEntryValue | null): Role | null {
 async function orgScope() {
   const ctx = await getContext();
   if (!ctx.current) throw new Error("no org");
-  return { actor: ctx.actor, orgId: ctx.current.organizationId, userId: ctx.user.id };
+  return {
+    actor: ctx.actor,
+    orgId: ctx.current.organizationId,
+    businessId: ctx.current.businessId,
+    userId: ctx.user.id,
+  };
 }
 
 /** Членство сотрудника в текущей точке, если актор может им управлять. */
@@ -63,6 +69,9 @@ export async function createMemberAction(_prev: CreateMemberState, formData: For
 export async function resetPasswordAction(targetUserId: string): Promise<SimpleState> {
   const m = await manageableMember(targetUserId);
   if (!m || !m.active) return { error: t.common.forbidden };
+  const { actor, orgId, businessId } = await orgScope();
+  const businesses = (await businessesOf([targetUserId])).get(targetUserId) ?? [];
+  if (!canResetPassword(actor, orgId, m.role, businessId, businesses)) return { error: t.team.resetOtherBusiness };
 
   const password = generatePassword();
   await db.$transaction([

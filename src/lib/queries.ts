@@ -23,6 +23,9 @@ export const reportListSelect = {
   duplicateDismissed: true,
   deletedAt: true,
   editedAt: true,
+  photoPath: true,
+  photoUploadedAt: true,
+  photoDeletedAt: true,
   masterId: true,
   createdById: true,
   organizationId: true,
@@ -110,6 +113,17 @@ export async function orgDayStats(organizationIds: string[], day: DayString, gro
     duplicates: active.filter((r) => r.duplicateOfId && !r.duplicateDismissed).length,
     late: active.filter((r) => r.isLate).length,
   };
+}
+
+/** Бизнесы всех активных точек сотрудников: userId → businessId[] (для правила сброса пароля). */
+export async function businessesOf(userIds: string[]): Promise<Map<string, string[]>> {
+  const rows = await db.membership.findMany({
+    where: { userId: { in: userIds }, active: true },
+    select: { userId: true, organization: { select: { businessId: true } } },
+  });
+  const map = new Map<string, string[]>();
+  for (const r of rows) map.set(r.userId, [...(map.get(r.userId) ?? []), r.organization.businessId]);
+  return map;
 }
 
 /** Сотрудники точки, за которых можно внести отчёт / по которым фильтровать. */

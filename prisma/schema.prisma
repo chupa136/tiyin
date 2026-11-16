@@ -150,6 +150,7 @@ model Report {
   paymentType        PaymentType  @relation(fields: [paymentTypeCode], references: [code])
   comment            String?
   photoPath          String?
+  photoUploadedAt    DateTime?
   photoDeletedAt     DateTime?
   deviceCreatedAt    DateTime
   serverReceivedAt   DateTime     @default(now())

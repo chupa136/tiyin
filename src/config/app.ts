@@ -27,5 +27,13 @@ export const COMMENT_MAX_LENGTH = 500;
 /** Верхняя граница суммы в минимальных единицах (10 млн сом / $). */
 export const MAX_AMOUNT_MINOR = 1_000_000_000;
 
+/** Фото чека: сжатие на телефоне (TZ 3.1, этап 8). */
+export const PHOTO_MAX_SIDE = 1280;
+export const PHOTO_QUALITY = 0.8;
+/** Цель после сжатия; если больше — снижаем качество. */
+export const PHOTO_TARGET_BYTES = 300 * 1024;
+/** Сервер не примет файл больше этого (защита от несжатых загрузок). */
+export const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+
 export const CURRENCIES = ["KGS", "USD"] as const;
 export type CurrencyCode = (typeof CURRENCIES)[number];

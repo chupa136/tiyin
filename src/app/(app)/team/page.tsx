@@ -4,8 +4,8 @@ import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
-import { assignableRoles, canManageMember, isManagerial } from "@/lib/permissions";
-import { orgMembers } from "@/lib/queries";
+import { assignableRoles, canManageMember, canResetPassword, isManagerial } from "@/lib/permissions";
+import { businessesOf, orgMembers } from "@/lib/queries";
 import { CancelInviteButton, CreateMemberForm, InviteForm, MemberActions } from "./team-forms";
 
 export default function TeamPage() {
@@ -33,6 +33,7 @@ async function Team() {
     }),
   ]);
   const active = members.filter((m) => m.active);
+  const businesses = await businessesOf(active.map((m) => m.user.id));
   const inactive = members.filter((m) => !m.active);
   const roles = assignableRoles(actor, orgId);
 
@@ -41,6 +42,8 @@ async function Team() {
       <ul className="flex flex-col gap-2">
         {active.map((m) => {
           const me = m.user.id === user.id;
+          const theirBusinesses = businesses.get(m.user.id) ?? [];
+          const shared = theirBusinesses.some((b) => b !== current.businessId);
           return (
             <li key={m.user.id}>
               <Card className="flex flex-col gap-2 py-3">
@@ -50,8 +53,17 @@ async function Team() {
                   </span>
                   <Badge>{t.roles[m.role]}</Badge>
                 </div>
-                <span className="text-sm text-muted">@{m.user.login}</span>
-                {!me && canManageMember(actor, orgId, m.role) && <MemberActions userId={m.user.id} name={m.user.name} />}
+                <span className="text-sm text-muted">
+                  @{m.user.login}
+                  {shared && <> · {t.team.sharedEmployee}</>}
+                </span>
+                {!me && canManageMember(actor, orgId, m.role) && (
+                  <MemberActions
+                    userId={m.user.id}
+                    name={m.user.name}
+                    canReset={canResetPassword(actor, orgId, m.role, current.businessId, theirBusinesses)}
+                  />
+                )}
               </Card>
             </li>
           );

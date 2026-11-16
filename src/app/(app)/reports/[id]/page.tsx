@@ -12,8 +12,8 @@ import { amountToInput, formatMoney } from "@/lib/money";
 import { canViewReport } from "@/lib/permissions";
 import { reportListSelect } from "@/lib/queries";
 import { changedFields, snapshotOf, type ReportSnapshot } from "@/lib/report-rules";
-import { getEditPermissions } from "@/lib/reports";
-import { DeleteButton, DismissDuplicateButton, EditReportForm, RestoreButton } from "./report-actions";
+import { canAttachPhotoTo, getEditPermissions } from "@/lib/reports";
+import { DeleteButton, DismissDuplicateButton, EditReportForm, PhotoUpload, RestoreButton } from "./report-actions";
 
 export default function ReportPage({ params }: PageProps<"/reports/[id]">) {
   return (
@@ -52,10 +52,14 @@ async function Report({ params }: { params: PageProps<"/reports/[id]">["params"]
   };
   if (!canViewReport(actor, access)) notFound();
 
-  const [perms, paymentTypes] = await Promise.all([
+  const [perms, canAttach, paymentTypes] = await Promise.all([
     getEditPermissions(actor, id),
+    canAttachPhotoTo(actor, id),
     db.paymentType.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
   ]);
+  const hasPhoto = !!report.photoPath && !report.photoDeletedAt;
+  // ?v= меняется при замене фото — браузер не покажет старое из кэша
+  const photoSrc = hasPhoto ? `/api/photos/${id}?v=${report.photoUploadedAt?.getTime() ?? 0}` : null;
 
   return (
     <>
@@ -81,6 +85,15 @@ async function Report({ params }: { params: PageProps<"/reports/[id]">["params"]
           <dd>{formatDateTime(report.serverReceivedAt)}</dd>
         </dl>
       </Card>
+
+      {photoSrc && (
+        <a href={photoSrc} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-2xl border border-border bg-surface">
+          {/* eslint-disable-next-line @next/next/no-img-element -- приватное фото через API с проверкой прав */}
+          <img src={photoSrc} alt={t.photo.alt} className="max-h-96 w-full object-contain" />
+        </a>
+      )}
+      {report.photoDeletedAt && <p className="text-center text-sm text-muted">{t.photo.expired}</p>}
+      {canAttach && <PhotoUpload id={id} hasPhoto={hasPhoto} />}
 
       {perms.canDismiss && <DismissDuplicateButton id={id} />}
 
