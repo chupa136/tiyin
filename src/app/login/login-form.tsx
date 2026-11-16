@@ -3,6 +3,7 @@
 import { useActionState, useEffect } from "react";
 import { Button, ErrorText, Field, Input } from "@/components/ui";
 import { t } from "@/i18n";
+import { clearPageCache } from "@/lib/outbox";
 import { loginAction, type LoginState } from "./actions";
 
 export function LoginForm() {
@@ -12,7 +13,7 @@ export function LoginForm() {
   // Полная перезагрузка, а не переход внутри приложения: иначе браузер может
   // показать страницы, запомненные у прошлого пользователя (например, /admin).
   useEffect(() => {
-    if (state.ok) window.location.replace("/");
+    if (state.ok) void clearPageCache().then(() => window.location.replace("/"));
   }, [state.ok]);
 
   return (

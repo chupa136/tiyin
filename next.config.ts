@@ -4,6 +4,23 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Офлайн: переходы и Server Actions ждут сеть и повторяются сами; хук useOffline для индикатора.
+    useOffline: true,
+  },
+  async headers() {
+    return [
+      {
+        // Service Worker всегда свежий, иначе обновление приложения застрянет в кэше браузера.
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

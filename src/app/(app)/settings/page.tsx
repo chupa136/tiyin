@@ -19,6 +19,9 @@ export default function SettingsPage() {
         <Link href="/invitations" className={buttonClass("secondary")}>
           {t.settings.invitations}
         </Link>
+        <Link href="/settings/install" className={buttonClass("secondary")}>
+          {t.install.title}
+        </Link>
         <LogoutButton />
       </div>
     </>

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { PendingReports } from "@/components/outbox";
 import { PeriodBar, ReportList } from "@/components/reports";
 import { PageTitle, Skeleton } from "@/components/ui";
 import { t } from "@/i18n";
@@ -45,6 +46,7 @@ async function Reports({ searchParams }: { searchParams: PageProps<"/reports">["
     return (
       <>
         <PageTitle>{t.nav.myReports}</PageTitle>
+        <PendingReports userId={user.id} />
         <PeriodBar period={period} path="/reports" />
         <ReportList
           reports={reports}
@@ -70,6 +72,7 @@ async function Reports({ searchParams }: { searchParams: PageProps<"/reports">["
   return (
     <>
       <PageTitle>{t.nav.reports}</PageTitle>
+      <PendingReports userId={user.id} showMaster />
       <PeriodBar period={period} path="/reports" params={filterParams} />
       <ReportFilters
         params={{ ...periodQuery(period), master, type }}

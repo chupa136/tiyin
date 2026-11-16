@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { OutboxSync } from "@/components/outbox";
 import { APP_NAME } from "@/config/app";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
@@ -16,6 +17,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <HeaderContent />
         </Suspense>
       </header>
+      <Suspense fallback={null}>
+        <Outbox />
+      </Suspense>
       <main className="flex flex-1 flex-col gap-4 px-4 pb-28 pt-4">{children}</main>
       <Suspense
         fallback={
@@ -48,6 +52,12 @@ async function HeaderContent() {
       />
     </>
   );
+}
+
+/** Очередь отчётов на телефоне: полоса «ждут отправки» и фоновая отправка. */
+async function Outbox() {
+  const { user } = await getContext(true);
+  return <OutboxSync userId={user.id} />;
 }
 
 async function Nav() {

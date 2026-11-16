@@ -44,6 +44,8 @@ async function NewReport() {
       <Card>
         <ReportForm
           key={current.organizationId}
+          userId={user.id}
+          userName={user.name}
           organizationId={current.organizationId}
           orgName={current.orgName}
           showOrgName={memberships.length > 1}

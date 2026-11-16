@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { PhotoPicker } from "@/components/photo-picker";
@@ -8,10 +7,12 @@ import { Button, ErrorText, Field, Input, Select, SuccessText } from "@/componen
 import { CurrencyPicker } from "@/components/currency-picker";
 import { COMMENT_MAX_LENGTH, CURRENCY_RE, DEFAULT_CURRENCY, type CurrencyCode } from "@/config/app";
 import { t } from "@/i18n";
-import { uploadPhoto } from "@/lib/image";
+import { enqueue, flushOutbox } from "@/lib/outbox";
 import { formatMoney, parseAmount } from "@/lib/money";
 
 export type ReportFormProps = {
+  userId: string;
+  userName: string;
   organizationId: string;
   orgName: string;
   showOrgName: boolean;
@@ -56,6 +57,8 @@ function Segmented<T extends string>({
 }
 
 export function ReportForm({
+  userId,
+  userName,
   organizationId,
   orgName,
   showOrgName,
@@ -71,16 +74,16 @@ export function ReportForm({
   const [comment, setComment] = useState("");
   const [masterId, setMasterId] = useState("");
   const [photo, setPhoto] = useState<Blob | null>(null);
-  const [pending, setPending] = useState<false | "report" | "photo">(false);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [success, setSuccess] = useState<string>();
-  const [photoFailedId, setPhotoFailedId] = useState<string>();
+  const [warning, setWarning] = useState<string>();
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(undefined);
     setSuccess(undefined);
-    setPhotoFailedId(undefined);
+    setWarning(undefined);
 
     const minor = parseAmount(amount);
     if (minor === null) return setError(t.report.invalidAmount);
@@ -89,13 +92,17 @@ export function ReportForm({
     if (large !== undefined && minor > large && !window.confirm(t.report.confirmLarge(formatMoney(minor, currency)))) return;
     if (paymentType === "QR" && !photo && !window.confirm(t.photo.noPhotoConfirm)) return;
 
+    // Отчёт всегда идёт через очередь на телефоне (TZ 8): сначала сохраняем, потом отправляем.
     const id = crypto.randomUUID();
-    setPending("report");
+    setPending(true);
     try {
-      const res = await fetch("/api/reports", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      await enqueue({
+        id,
+        userId,
+        orgName,
+        masterName: masters.find((m) => m.id === masterId)?.name ?? userName,
+        photo,
+        payload: {
           id,
           organizationId,
           masterId: masterId || undefined,
@@ -104,29 +111,31 @@ export function ReportForm({
           paymentType,
           comment: comment.trim() || null,
           deviceCreatedAt: new Date().toISOString(),
-        }),
+        },
       });
-      if (res.status === 401) return router.push("/login");
-      if (!res.ok) return setError(res.status === 403 ? t.common.forbidden : t.common.error);
-
-      const data: { duplicateOfId: string | null } = await res.json();
-      // Отчёт уже на сервере — форму очищаем сразу; фото отправляем вторым запросом.
-      setAmount("");
-      setComment("");
-      if (photo) {
-        setPending("photo");
-        // Фото очищаем в любом случае, иначе оно уйдёт со следующим отчётом.
-        if (!(await uploadPhoto(id, photo))) setPhotoFailedId(id);
-        setPhoto(null);
-      }
-      setSuccess(
-        `${t.report.saved}: ${formatMoney(minor, currency)}${data.duplicateOfId ? ` (${t.report.duplicate})` : ""}`,
-      );
-      router.refresh();
     } catch {
-      setError(t.common.networkError);
-    } finally {
+      // IndexedDB недоступна (например, приватный режим) — без очереди не сохраняем
       setPending(false);
+      return setError(t.common.error);
+    }
+
+    // Отчёт сохранён на телефоне — форму очищаем сразу (фото тоже, иначе уйдёт со следующим).
+    setAmount("");
+    setComment("");
+    setPhoto(null);
+    const money = formatMoney(minor, currency);
+
+    const result = (await flushOutbox(userId)).get(id) ?? "pending";
+    setPending(false);
+    if (result === "sent") {
+      setSuccess(`${t.report.saved}: ${money}`);
+      router.refresh();
+    } else if (result === "rejected") {
+      setError(t.common.error);
+    } else if (result === "unauthorized") {
+      router.push("/login");
+    } else {
+      setWarning(`${t.outbox.savedOffline}: ${money}`);
     }
   }
 
@@ -185,17 +194,14 @@ export function ReportForm({
 
       <ErrorText>{error}</ErrorText>
       <SuccessText>{success}</SuccessText>
-      {photoFailedId && (
-        <p role="alert" className="rounded-xl bg-warning/10 px-3 py-2 text-sm text-warning">
-          {t.photo.uploadFailed}{" "}
-          <Link href={`/reports/${photoFailedId}`} className="font-medium underline">
-            {t.photo.openReport}
-          </Link>
+      {warning && (
+        <p role="status" className="rounded-xl bg-warning/10 px-3 py-2 text-sm text-warning">
+          ⏳ {warning}
         </p>
       )}
 
       <Button type="submit" disabled={!!pending} className="min-h-14 text-lg">
-        {pending === "photo" ? t.photo.uploading : pending ? t.common.loading : t.report.submit}
+        {pending ? t.common.loading : t.report.submit}
       </Button>
     </form>
   );
