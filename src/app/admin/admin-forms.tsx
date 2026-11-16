@@ -1,7 +1,8 @@
 "use client";
 
 import type { Role } from "@prisma/client";
-import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
+import { useActionState, useState, useTransition, type ReactNode } from "react";
+import { LazyDialog } from "@/components/lazy-dialog";
 import { Button, ErrorText, Field, Input, SuccessText } from "@/components/ui";
 import { t } from "@/i18n";
 import { Credentials } from "../(app)/team/team-forms";
@@ -106,7 +107,7 @@ export function ResetPasswordForm() {
 
 /** «Сбросить пароль» в строке человека: подтверждение, потом новый пароль в окне. */
 export function ResetPasswordButton({ userId, name }: { userId: string; name: string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [isOpen, setOpen] = useState(false);
   const [state, setState] = useState<AdminState>({});
   const [pending, start] = useTransition();
 
@@ -116,17 +117,13 @@ export function ResetPasswordButton({ userId, name }: { userId: string; name: st
         type="button"
         onClick={() => {
           setState({});
-          dialog.current?.showModal();
+          setOpen(true);
         }}
         className="rounded-xl border border-border px-2.5 py-1 text-xs font-medium transition hover:bg-surface-2 active:scale-95"
       >
         {t.team.resetPassword}
       </button>
-      <dialog
-        ref={dialog}
-        className="m-auto w-[min(92vw,26rem)] rounded-3xl border border-border bg-surface p-0 text-foreground shadow-2xl backdrop:bg-black/50"
-        onClick={(e) => e.target === dialog.current && dialog.current?.close()}
-      >
+      <LazyDialog open={isOpen} onClose={() => setOpen(false)}>
         <div className="flex flex-col gap-3 p-5">
           <h2 className="text-lg font-semibold">{t.team.resetPassword}</h2>
           {state.password ? (
@@ -139,7 +136,7 @@ export function ResetPasswordButton({ userId, name }: { userId: string; name: st
           )}
           <ErrorText>{state.error}</ErrorText>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => dialog.current?.close()} className="rounded-2xl px-4 py-2 text-sm font-medium hover:bg-surface-2">
+            <button type="button" onClick={() => setOpen(false)} className="rounded-2xl px-4 py-2 text-sm font-medium hover:bg-surface-2">
               {state.password ? t.common.back : t.common.cancel}
             </button>
             {!state.password && (
@@ -154,7 +151,7 @@ export function ResetPasswordButton({ userId, name }: { userId: string; name: st
             )}
           </div>
         </div>
-      </dialog>
+      </LazyDialog>
     </>
   );
 }

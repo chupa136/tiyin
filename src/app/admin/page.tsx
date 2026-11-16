@@ -82,7 +82,7 @@ async function Overview() {
 }
 
 function BusinessCard({ b, adminId }: { b: TreeBusiness; adminId: string }) {
-  const empty = b.orgs.every((o) => o.reports === 0);
+  const empty = b.orgs.every((o) => !o.hasReports);
   return (
     <Card className={`flex flex-col gap-3 ${b.blocked ? "border-danger/40" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -147,7 +147,6 @@ function OrgRow({ o, adminId }: { o: TreeOrg; adminId: string }) {
         </span>
         <span className="flex flex-wrap items-baseline gap-x-4 text-sm text-muted">
           <span>{t.admin.staff(staff)}</span>
-          <span>{t.admin.reportsCount(o.reports)}</span>
           <span className="flex items-baseline gap-2">
             {t.admin.today}:
             {o.today.count > 0 ? <TotalsLines totals={o.today} compact /> : <span>—</span>}
@@ -171,7 +170,7 @@ function OrgRow({ o, adminId }: { o: TreeOrg; adminId: string }) {
             confirmWord={o.blocked ? undefined : o.name}
             run={setOrgBlockedAction.bind(null, o.id, !o.blocked)}
           />
-          {o.reports === 0 && (
+          {!o.hasReports && (
             <ConfirmAction label={t.admin.delete} description={t.admin.confirmDelete} confirmWord={o.name} run={deleteOrgAction.bind(null, o.id)} />
           )}
         </div>

@@ -44,3 +44,14 @@ describe("пресеты", () => {
     expect(periodQuery({ from: "2026-11-01", to: today })).toEqual({ from: "2026-11-01", to: today });
   });
 });
+
+describe("разбивка по месяцам", () => {
+  it("длинный период — помесячно, переход на месяц целиком", async () => {
+    const { isMonthly, bucketQuery } = await import("./period");
+    expect(isMonthly({ from: "2026-09-01", to: today })).toBe(true);
+    expect(isMonthly({ from: "2026-10-18", to: today })).toBe(false);
+    expect(bucketQuery("2026-02")).toEqual({ from: "2026-02-01", to: "2026-02-28" });
+    expect(bucketQuery("2024-02")).toEqual({ from: "2024-02-01", to: "2024-02-29" });
+    expect(bucketQuery("2026-11-05")).toEqual({ day: "2026-11-05" });
+  });
+});

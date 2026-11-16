@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { HeroTotals, PeriodBar, TotalsLines, dayLabel } from "@/components/reports";
+import { HeroTotals, PeriodBar, TotalsLines, bucketLabel } from "@/components/reports";
 import { Badge, Card, Skeleton } from "@/components/ui";
 import { t } from "@/i18n";
 import { requireAdmin } from "@/lib/admin";
 import { todayInBishkek } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { periodFromParams } from "@/lib/period";
+import { bucketQuery, isMonthly, periodFromParams } from "@/lib/period";
 import { orgMembers, orgStats } from "@/lib/queries";
 
 // Админ смотрит любую точку (только чтение): итоги за период по мастерам и сотрудники.
@@ -58,15 +58,15 @@ async function AdminOrg({ params, searchParams }: Pick<PageProps<"/admin/orgs/[i
 
       {multiDay && stats.days.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="px-1 font-semibold">{t.period.byDays}</h2>
+          <h2 className="px-1 font-semibold">{isMonthly(period) ? t.period.byMonths : t.period.byDays}</h2>
           {stats.days.map((d) => (
             <Link
               key={d.key}
-              href={`/admin/orgs/${org.id}?day=${d.key}`}
+              href={`/admin/orgs/${org.id}?${new URLSearchParams(bucketQuery(d.key))}`}
               prefetch={false}
               className="flex items-baseline justify-between gap-3 rounded-2xl bg-surface-2 px-3 py-2 active:scale-[0.98]"
             >
-              <span className="font-medium">{dayLabel(d.key)}</span>
+              <span className="font-medium">{bucketLabel(d.key)}</span>
               <TotalsLines totals={d} compact />
             </Link>
           ))}

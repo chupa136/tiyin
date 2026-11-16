@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { LazyDialog } from "@/components/lazy-dialog";
 import { t } from "@/i18n";
 
 type Result = { error?: string; ok?: boolean };
@@ -32,7 +33,7 @@ export function ConfirmAction({
   tone?: Tone;
   small?: boolean;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [isOpen, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
@@ -41,14 +42,14 @@ export function ConfirmAction({
   function open() {
     setTyped("");
     setError(undefined);
-    dialog.current?.showModal();
+    setOpen(true);
   }
 
   function confirm() {
     start(async () => {
       const r = await run();
       if (r.error) setError(r.error);
-      else dialog.current?.close();
+      else setOpen(false);
     });
   }
 
@@ -61,11 +62,7 @@ export function ConfirmAction({
       >
         {label}
       </button>
-      <dialog
-        ref={dialog}
-        className="m-auto w-[min(92vw,26rem)] rounded-3xl border border-border bg-surface p-0 text-foreground shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm"
-        onClick={(e) => e.target === dialog.current && dialog.current?.close()}
-      >
+      <LazyDialog open={isOpen} onClose={() => setOpen(false)}>
         <div className="flex flex-col gap-3 p-5">
           <h2 className="text-lg font-semibold">
             {t.admin.confirmTitle}: {label.toLowerCase()}
@@ -91,7 +88,7 @@ export function ConfirmAction({
           <div className="mt-1 flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => dialog.current?.close()}
+              onClick={() => setOpen(false)}
               className="rounded-2xl px-4 py-2 text-sm font-medium hover:bg-surface-2"
             >
               {t.common.cancel}
@@ -108,14 +105,14 @@ export function ConfirmAction({
             </button>
           </div>
         </div>
-      </dialog>
+      </LazyDialog>
     </>
   );
 }
 
 /** Переименование: окно с полем ввода. */
 export function RenameAction({ current, run }: { current: string; run: (name: string) => Promise<Result> }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [isOpen, setOpen] = useState(false);
   const [value, setValue] = useState(current);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
@@ -127,17 +124,13 @@ export function RenameAction({ current, run }: { current: string; run: (name: st
         onClick={() => {
           setValue(current);
           setError(undefined);
-          dialog.current?.showModal();
+          setOpen(true);
         }}
         className="rounded-xl border border-border px-2.5 py-1 text-xs font-medium transition hover:bg-surface-2 active:scale-95"
       >
         {t.admin.rename}
       </button>
-      <dialog
-        ref={dialog}
-        className="m-auto w-[min(92vw,26rem)] rounded-3xl border border-border bg-surface p-0 text-foreground shadow-2xl backdrop:bg-black/50"
-        onClick={(e) => e.target === dialog.current && dialog.current?.close()}
-      >
+      <LazyDialog open={isOpen} onClose={() => setOpen(false)}>
         <form
           className="flex flex-col gap-3 p-5"
           onSubmit={(e) => {
@@ -145,7 +138,7 @@ export function RenameAction({ current, run }: { current: string; run: (name: st
             start(async () => {
               const r = await run(value);
               if (r.error) setError(r.error);
-              else dialog.current?.close();
+              else setOpen(false);
             });
           }}
         >
@@ -158,7 +151,7 @@ export function RenameAction({ current, run }: { current: string; run: (name: st
           />
           {error && <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => dialog.current?.close()} className="rounded-2xl px-4 py-2 text-sm font-medium hover:bg-surface-2">
+            <button type="button" onClick={() => setOpen(false)} className="rounded-2xl px-4 py-2 text-sm font-medium hover:bg-surface-2">
               {t.common.cancel}
             </button>
             <button type="submit" disabled={pending} className="rounded-2xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-40">
@@ -166,7 +159,7 @@ export function RenameAction({ current, run }: { current: string; run: (name: st
             </button>
           </div>
         </form>
-      </dialog>
+      </LazyDialog>
     </>
   );
 }

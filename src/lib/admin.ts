@@ -46,7 +46,7 @@ export async function adminKpis(today: DayString) {
       _sum: { amount: true },
       _count: { _all: true },
     }),
-    db.report.findMany({ where: { ...day, deletedAt: null }, distinct: ["masterId"], select: { masterId: true } }),
+    db.report.groupBy({ by: ["masterId"], where: { ...day, deletedAt: null } }),
     db.report.count({ where: { ...day, deletedAt: null, duplicateOfId: { not: null }, duplicateDismissed: false } }),
     db.report.count({ where: { ...day, deletedAt: null, isLate: true } }),
     db.organization.count({ where: { archivedAt: null, business: { blockedAt: null } } }),
@@ -76,7 +76,8 @@ export type TreeOrg = {
   id: string;
   name: string;
   blocked: boolean;
-  reports: number;
+  /** Есть хоть один отчёт — тогда удалить нельзя, только заблокировать. */
+  hasReports: boolean;
   today: Totals;
   members: TreeMember[];
 };
@@ -90,7 +91,7 @@ export type TreeBusiness = {
 };
 
 export async function adminTree(today: DayString): Promise<TreeBusiness[]> {
-  const [businesses, todayGroups, reportCounts] = await Promise.all([
+  const [businesses, todayGroups] = await Promise.all([
     db.business.findMany({
       orderBy: { createdAt: "asc" },
       select: {
@@ -123,8 +124,16 @@ export async function adminTree(today: DayString): Promise<TreeBusiness[]> {
       _sum: { amount: true },
       _count: { _all: true },
     }),
-    db.report.groupBy({ by: ["organizationId"], _count: { _all: true } }),
   ]);
+  // «Есть ли отчёты» — по одному запросу на точку через индекс (подсчёт всех отчётов на миллионах строк — секунды)
+  const orgIds = businesses.flatMap((b) => b.organizations.map((o) => o.id));
+  const withReports = new Set(
+    (
+      await Promise.all(
+        orgIds.map((id) => db.report.findFirst({ where: { organizationId: id }, select: { organizationId: true } })),
+      )
+    ).flatMap((r) => (r ? [r.organizationId] : [])),
+  );
 
   const todayOf = totalsByKey(
     todayGroups.map((g) => ({
@@ -135,7 +144,6 @@ export async function adminTree(today: DayString): Promise<TreeBusiness[]> {
       count: g._count._all,
     })),
   );
-  const reportsOf = new Map(reportCounts.map((r) => [r.organizationId, r._count._all]));
 
   return businesses.map((b) => ({
     id: b.id,
@@ -146,7 +154,7 @@ export async function adminTree(today: DayString): Promise<TreeBusiness[]> {
       id: o.id,
       name: o.name,
       blocked: o.archivedAt !== null,
-      reports: reportsOf.get(o.id) ?? 0,
+      hasReports: withReports.has(o.id),
       today: todayOf.get(o.id) ?? EMPTY,
       members: o.memberships.map((m) => ({
         membershipId: m.id,
@@ -233,7 +241,7 @@ export function allOrgs() {
 
 export async function adminUsers(q: string) {
   const query = q.trim();
-  return db.user.findMany({
+  const users = await db.user.findMany({
     where: query
       ? { OR: [{ name: { contains: query, mode: "insensitive" } }, { login: { contains: query.toLowerCase() } }] }
       : {},
@@ -252,9 +260,20 @@ export async function adminUsers(q: string) {
         orderBy: { active: "desc" },
         select: { role: true, active: true, organization: { select: { name: true, archivedAt: true } } },
       },
-      _count: { select: { reportsAsMaster: true, reportsCreated: true } },
     },
   });
+
+  // «Есть ли отчёты» одним запросом через индексы. Связь с take:1 на миллионах строк — десятки секунд.
+  const ids = users.map((u) => u.id);
+  const rows = ids.length
+    ? await db.$queryRaw<{ id: string }[]>`
+        SELECT u.id FROM "User" u
+        WHERE u.id = ANY(${ids})
+          AND (EXISTS (SELECT 1 FROM "Report" r WHERE r."masterId" = u.id)
+            OR EXISTS (SELECT 1 FROM "Report" r WHERE r."createdById" = u.id))`
+    : [];
+  const withReports = new Set(rows.map((r) => r.id));
+  return users.map((u) => ({ ...u, hasReports: withReports.has(u.id) }));
 }
 
 // ---------- Журнал ----------

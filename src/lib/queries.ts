@@ -1,8 +1,8 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { dayToDbDate, dbDateToDay, todayInBishkek, type DayString } from "@/lib/dates";
+import { addDays, dayToDbDate, dbDateToDay, todayInBishkek, type DayString } from "@/lib/dates";
 import { db } from "@/lib/db";
-import type { Period } from "@/lib/period";
+import { isMonthly, type Period } from "@/lib/period";
 import { summarize, type Totals, type TotalsRow } from "@/lib/report-rules";
 
 export const reportListSelect = {
@@ -134,8 +134,8 @@ async function groupedTotals(where: Prisma.ReportWhereInput) {
 }
 
 /** Строки «по дням», новые сверху. */
-function byDay(groups: Awaited<ReturnType<typeof groupedTotals>>): TotalsRow[] {
-  return summarize(groups.map((g) => ({ ...g, key: g.day, label: g.day })))
+function byDay(groups: Awaited<ReturnType<typeof groupedTotals>>, monthly = false): TotalsRow[] {
+  return summarize(groups.map((g) => { const key = monthly ? g.day.slice(0, 7) : g.day; return { ...g, key, label: key }; }))
     .rows.sort((a, b) => b.key.localeCompare(a.key));
 }
 
@@ -148,7 +148,7 @@ export async function myStats(userId: string, period: Period) {
   });
   const orgName = new Map(orgs.map((o) => [o.id, o.name]));
   const { rows, total } = summarize(groups.map((g) => ({ ...g, key: g.organizationId, label: orgName.get(g.organizationId) ?? "" })));
-  return { rows, total, days: byDay(groups) };
+  return { rows, total, days: byDay(groups, isMonthly(period)) };
 }
 
 /** Статистика по точкам за период: строки по мастерам (или точкам), итог, по дням, пометки. */
@@ -174,15 +174,21 @@ export async function orgStats(organizationIds: string[], period: Period, groupB
       return { ...g, key, label: nameOf.get(key) ?? "" };
     }),
   );
-  return { rows, total, days: byDay(groups), deleted, duplicates, late };
+  return { rows, total, days: byDay(groups, isMonthly(period)), deleted, duplicates, late };
 }
 
-/** Валюты, которые уже встречались в точке (кроме стандартного списка добавятся в выбор). */
+/** Сколько дней назад смотреть «уже встречавшиеся» валюты. */
+const USED_CURRENCIES_DAYS = 180;
+
+/**
+ * Валюты, которые встречались в точке за последние полгода (добавятся в выбор).
+ * groupBy считает база по индексу (organizationId, businessDate). Prisma distinct тянул
+ * все отчёты точки в Node — на 60 тыс. отчётов это x5 к времени формы.
+ */
 export async function usedCurrencies(organizationId: string): Promise<string[]> {
-  const rows = await db.report.findMany({
-    where: { organizationId },
-    distinct: ["currency"],
-    select: { currency: true },
+  const rows = await db.report.groupBy({
+    by: ["currency"],
+    where: { organizationId, businessDate: { gte: dayToDbDate(addDays(todayInBishkek(), -USED_CURRENCIES_DAYS)) } },
   });
   return rows.map((r) => r.currency);
 }

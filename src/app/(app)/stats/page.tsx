@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { HeroTotals, PeriodBar, TotalsLines, dayLabel } from "@/components/reports";
+import { HeroTotals, PeriodBar, TotalsLines, bucketLabel } from "@/components/reports";
 import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { todayInBishkek } from "@/lib/dates";
-import { periodFromParams, periodQuery, type Period } from "@/lib/period";
+import { bucketQuery, isMonthly, periodFromParams, periodQuery, type Period } from "@/lib/period";
 import { isManagerial } from "@/lib/permissions";
 import { myStats, orgStats } from "@/lib/queries";
 import type { TotalsRow } from "@/lib/report-rules";
@@ -45,13 +45,13 @@ function DaysSection({ days, period, params = {} }: { days: TotalsRow[]; period:
   if (period.from === period.to || days.length === 0) return null;
   return (
     <section className="cv-auto flex flex-col gap-2">
-      <h2 className="px-1 font-semibold">{t.period.byDays}</h2>
+      <h2 className="px-1 font-semibold">{isMonthly(period) ? t.period.byMonths : t.period.byDays}</h2>
       {days.map((d) => (
         <RowCard
           key={d.key}
           row={d}
-          title={dayLabel(d.key)}
-          href={`/stats?${new URLSearchParams({ ...params, day: d.key })}`}
+          title={bucketLabel(d.key)}
+          href={`/stats?${new URLSearchParams({ ...params, ...bucketQuery(d.key) })}`}
         />
       ))}
     </section>

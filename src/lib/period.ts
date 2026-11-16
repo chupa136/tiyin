@@ -49,3 +49,18 @@ export function matchPreset(p: Period, today: DayString): number | null {
 export function periodQuery(p: Period): Record<string, string> {
   return p.from === p.to ? { day: p.from } : { from: p.from, to: p.to };
 }
+
+/** Длиннее этого — разбивка «по месяцам», а не «по дням» (365 карточек тяжелы для телефона). */
+export const MONTHLY_AFTER_DAYS = 62;
+
+export function isMonthly(p: Period): boolean {
+  return periodDays(p) > MONTHLY_AFTER_DAYS;
+}
+
+/** Ключ разбивки: день YYYY-MM-DD или месяц YYYY-MM → параметры адреса для перехода. */
+export function bucketQuery(key: string): Record<string, string> {
+  if (key.length === 10) return { day: key };
+  const [y, m] = key.split("-").map(Number) as [number, number];
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { from: `${key}-01`, to: `${key}-${String(last).padStart(2, "0")}` };
+}

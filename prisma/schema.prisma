@@ -168,6 +168,10 @@ model Report {
   revisions ReportRevision[]
 
   @@index([organizationId, businessDate])
+  /// Админка: выборки по всем точкам за период
+  @@index([businessDate])
+  /// Админка: «есть ли у человека отчёты, внесённые им»
+  @@index([createdById])
   @@index([masterId, businessDate])
 }
 

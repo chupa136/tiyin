@@ -10,6 +10,15 @@ import { formatMoney, sortCurrencies } from "@/lib/money";
 import type { ReportListItem } from "@/lib/queries";
 import type { Totals } from "@/lib/report-rules";
 
+const monthFmt = new Intl.DateTimeFormat("ru-RU", { timeZone: "UTC", month: "long", year: "numeric" });
+
+/** Подпись строки разбивки: день («Вчера», «12 ноября») или месяц («ноябрь 2026 г.»). */
+export function bucketLabel(key: string): string {
+  if (key.length === 10) return dayLabel(key);
+  const s = monthFmt.format(new Date(`${key}-01T00:00:00Z`));
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 export function dayLabel(day: DayString): string {
   const today = todayInBishkek();
   if (day === today) return t.common.today;

@@ -48,7 +48,6 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/users">
                 <th className="px-3 py-2">{t.admin.usersTable.user}</th>
                 <th className="px-3 py-2">{t.admin.usersTable.where}</th>
                 <th className="px-3 py-2">{t.admin.usersTable.status}</th>
-                <th className="px-3 py-2 text-right">{t.admin.usersTable.reports}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
@@ -85,7 +84,6 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/users">
                         {u.mustChangePassword && <Badge tone="warning">{t.admin.tempPassword}</Badge>}
                       </div>
                     </td>
-                    <td className="tabular px-3 py-2 text-right">{u._count.reportsAsMaster}</td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap justify-end gap-1.5">
                         <RenameAction current={u.name} run={renameAction.bind(null, "user", u.id)} />
@@ -99,7 +97,7 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/users">
                             run={setUserBlockedAction.bind(null, u.id, !blocked)}
                           />
                         )}
-                        {!self && !u.isAdmin && u._count.reportsAsMaster + u._count.reportsCreated === 0 && u.ownedBusinesses.length === 0 && (
+                        {!self && !u.isAdmin && !u.hasReports && u.ownedBusinesses.length === 0 && (
                           <ConfirmAction
                             label={t.admin.delete}
                             description={t.admin.confirmDelete}

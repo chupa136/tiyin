@@ -193,6 +193,7 @@ export const ru = {
     apply: "Показать",
     showMore: "Показать ещё",
     byDays: "По дням",
+    byMonths: "По месяцам",
   },
   stats: {
     title: "Итоги",
