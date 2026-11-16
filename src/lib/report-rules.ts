@@ -49,14 +49,15 @@ export type MoneyByType = { byType: Record<string, number>; total: number };
 export type Totals = { count: number; currencies: Record<string, MoneyByType> };
 export type TotalsRow = Totals & { key: string; label: string };
 
-type Item = { key: string; label: string; amount: number; currency: string; paymentTypeCode: string };
+/** Одна оплата, либо готовая группа из БД (groupBy): тогда `count` — сколько оплат в ней. */
+type Item = { key: string; label: string; amount: number; currency: string; paymentTypeCode: string; count?: number };
 
 function emptyTotals(): Totals {
   return { count: 0, currencies: {} };
 }
 
 function add(t: Totals, i: Item) {
-  t.count += 1;
+  t.count += i.count ?? 1;
   const c = (t.currencies[i.currency] ??= { byType: {}, total: 0 });
   c.byType[i.paymentTypeCode] = (c.byType[i.paymentTypeCode] ?? 0) + i.amount;
   c.total += i.amount;

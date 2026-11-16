@@ -3,6 +3,7 @@ import { APP_NAME } from "@/config/app";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { isManagerial } from "@/lib/permissions";
+import { AccountMenu } from "./account-menu";
 import { BottomNav, type NavItem } from "./bottom-nav";
 import { OrgSwitcher } from "./org-switcher";
 
@@ -40,16 +41,11 @@ async function HeaderContent() {
       ) : (
         <span className="truncate text-lg font-bold tracking-tight">{current?.orgName ?? APP_NAME}</span>
       )}
-      <span className="flex shrink-0 items-center gap-2">
-        <span className="text-right text-xs leading-tight">
-          <span className="font-medium">{user.name}</span>
-          <br />
-          <span className="text-muted">{current ? t.roles[current.role] : user.isAdmin ? t.roles.ADMIN : ""}</span>
-        </span>
-        <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-accent/15 text-sm font-bold text-accent">
-          {user.name.trim().charAt(0).toUpperCase()}
-        </span>
-      </span>
+      <AccountMenu
+        name={user.name}
+        login={user.login}
+        roleLabel={current ? t.roles[current.role] : user.isAdmin ? t.roles.ADMIN : ""}
+      />
     </>
   );
 }

@@ -1,15 +1,9 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { dayToDbDate, isValidDay, todayInBishkek, type DayString } from "@/lib/dates";
+import { dayToDbDate, dbDateToDay, todayInBishkek, type DayString } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { summarize } from "@/lib/report-rules";
-
-/** ?day=YYYY-MM-DD из адреса, иначе сегодня. Будущее не показываем. */
-export function dayFromParam(value: string | string[] | undefined): DayString {
-  const today = todayInBishkek();
-  const v = typeof value === "string" ? value : "";
-  return isValidDay(v) && v <= today ? v : today;
-}
+import type { Period } from "@/lib/period";
+import { summarize, type Totals, type TotalsRow } from "@/lib/report-rules";
 
 export const reportListSelect = {
   id: true,
@@ -18,6 +12,7 @@ export const reportListSelect = {
   paymentTypeCode: true,
   comment: true,
   deviceCreatedAt: true,
+  businessDate: true,
   isLate: true,
   duplicateOfId: true,
   duplicateDismissed: true,
@@ -36,30 +31,78 @@ export const reportListSelect = {
 
 export type ReportListItem = Prisma.ReportGetPayload<{ select: typeof reportListSelect }>;
 
-/** Свои отчёты мастера за день — по всем точкам, где он работает или работал. */
-export function listMyReports(userId: string, day: DayString) {
-  return db.report.findMany({
-    where: { masterId: userId, businessDate: dayToDbDate(day) },
-    select: reportListSelect,
-    orderBy: { deviceCreatedAt: "desc" },
-  });
+/** Сколько отчётов грузить за раз в списке; дальше — «Показать ещё». */
+export const REPORTS_PAGE = 100;
+const MAX_REPORTS = 2000;
+
+function periodWhere(p: Period) {
+  return { businessDate: { gte: dayToDbDate(p.from), lte: dayToDbDate(p.to) } };
 }
 
-export function listOrgReports(
-  organizationId: string,
-  day: DayString,
-  filters: { masterId?: string; paymentType?: string } = {},
-) {
-  return db.report.findMany({
-    where: {
-      organizationId,
-      businessDate: dayToDbDate(day),
-      ...(filters.masterId ? { masterId: filters.masterId } : {}),
-      ...(filters.paymentType ? { paymentTypeCode: filters.paymentType } : {}),
-    },
+/** ?limit= из адреса: кратно REPORTS_PAGE, не больше MAX_REPORTS. */
+export function limitFromParam(value: string | string[] | undefined): number {
+  const n = Number(typeof value === "string" ? value : "");
+  if (!Number.isInteger(n) || n <= REPORTS_PAGE) return REPORTS_PAGE;
+  return Math.min(Math.ceil(n / REPORTS_PAGE) * REPORTS_PAGE, MAX_REPORTS);
+}
+
+async function listReports(where: Prisma.ReportWhereInput, limit: number) {
+  const rows = await db.report.findMany({
+    where,
     select: reportListSelect,
-    orderBy: { deviceCreatedAt: "desc" },
+    orderBy: [{ businessDate: "desc" }, { deviceCreatedAt: "desc" }],
+    take: limit + 1,
   });
+  return { reports: rows.slice(0, limit), hasMore: rows.length > limit };
+}
+
+/** Свои отчёты мастера за период — по всем точкам, где он работает или работал. */
+export function listMyReports(userId: string, period: Period, limit = REPORTS_PAGE) {
+  return listReports({ masterId: userId, ...periodWhere(period) }, limit);
+}
+
+export type OrgReportFilters = { masterId?: string; paymentType?: string };
+
+function orgWhere(organizationId: string, period: Period, filters: OrgReportFilters): Prisma.ReportWhereInput {
+  return {
+    organizationId,
+    ...periodWhere(period),
+    ...(filters.masterId ? { masterId: filters.masterId } : {}),
+    ...(filters.paymentType ? { paymentTypeCode: filters.paymentType } : {}),
+  };
+}
+
+export function listOrgReports(organizationId: string, period: Period, filters: OrgReportFilters = {}, limit = REPORTS_PAGE) {
+  return listReports(orgWhere(organizationId, period, filters), limit);
+}
+
+/** Итог каждого дня (без удалённых) — для заголовков дней в списке. Считает БД, не список. */
+async function dayTotals(where: Prisma.ReportWhereInput): Promise<Map<DayString, Totals>> {
+  const groups = await db.report.groupBy({
+    by: ["businessDate", "currency", "paymentTypeCode"],
+    where: { ...where, deletedAt: null },
+    _sum: { amount: true },
+    _count: { _all: true },
+  });
+  const { rows } = summarize(
+    groups.map((g) => ({
+      key: dbDateToDay(g.businessDate),
+      label: "",
+      amount: g._sum.amount ?? 0,
+      currency: g.currency,
+      paymentTypeCode: g.paymentTypeCode,
+      count: g._count._all,
+    })),
+  );
+  return new Map(rows.map((r) => [r.key, r]));
+}
+
+export function myDayTotals(userId: string, period: Period) {
+  return dayTotals({ masterId: userId, ...periodWhere(period) });
+}
+
+export function orgDayTotals(organizationId: string, period: Period, filters: OrgReportFilters = {}) {
+  return dayTotals(orgWhere(organizationId, period, filters));
 }
 
 /** Итог мастера за сегодня в точке — для шапки формы. */
@@ -71,48 +114,67 @@ export async function myTodayTotals(userId: string, organizationId: string) {
   return summarize(reports.map((r) => ({ ...r, key: userId, label: "" }))).total;
 }
 
-/** Итоги мастера за день — с разбивкой по точкам. */
-export async function myDayStats(userId: string, day: DayString) {
-  const reports = await db.report.findMany({
-    where: { masterId: userId, businessDate: dayToDbDate(day), deletedAt: null },
-    select: { amount: true, currency: true, paymentTypeCode: true, organizationId: true, organization: { select: { name: true } } },
+/** Суммы за период, сгруппированные БД: мастер × точка × день × валюта × тип. */
+async function groupedTotals(where: Prisma.ReportWhereInput) {
+  const groups = await db.report.groupBy({
+    by: ["masterId", "organizationId", "businessDate", "currency", "paymentTypeCode"],
+    where: { ...where, deletedAt: null },
+    _sum: { amount: true },
+    _count: { _all: true },
   });
-  return summarize(reports.map((r) => ({ ...r, key: r.organizationId, label: r.organization.name })));
+  return groups.map((g) => ({
+    masterId: g.masterId,
+    organizationId: g.organizationId,
+    day: dbDateToDay(g.businessDate),
+    amount: g._sum.amount ?? 0,
+    currency: g.currency,
+    paymentTypeCode: g.paymentTypeCode,
+    count: g._count._all,
+  }));
 }
 
-/** Статистика по точкам за день: строки по мастерам, итог, пометки. */
-export async function orgDayStats(organizationIds: string[], day: DayString, groupBy: "master" | "org" = "master") {
-  const reports = await db.report.findMany({
-    where: { organizationId: { in: organizationIds }, businessDate: dayToDbDate(day) },
-    select: {
-      amount: true,
-      currency: true,
-      paymentTypeCode: true,
-      deletedAt: true,
-      isLate: true,
-      duplicateOfId: true,
-      duplicateDismissed: true,
-      masterId: true,
-      organizationId: true,
-      master: { select: { name: true } },
-      organization: { select: { name: true } },
-    },
+/** Строки «по дням», новые сверху. */
+function byDay(groups: Awaited<ReturnType<typeof groupedTotals>>): TotalsRow[] {
+  return summarize(groups.map((g) => ({ ...g, key: g.day, label: g.day })))
+    .rows.sort((a, b) => b.key.localeCompare(a.key));
+}
+
+/** Итоги мастера за период — с разбивкой по точкам и по дням. */
+export async function myStats(userId: string, period: Period) {
+  const groups = await groupedTotals({ masterId: userId, ...periodWhere(period) });
+  const orgs = await db.organization.findMany({
+    where: { id: { in: [...new Set(groups.map((g) => g.organizationId))] } },
+    select: { id: true, name: true },
   });
-  const active = reports.filter((r) => r.deletedAt === null);
+  const orgName = new Map(orgs.map((o) => [o.id, o.name]));
+  const { rows, total } = summarize(groups.map((g) => ({ ...g, key: g.organizationId, label: orgName.get(g.organizationId) ?? "" })));
+  return { rows, total, days: byDay(groups) };
+}
+
+/** Статистика по точкам за период: строки по мастерам (или точкам), итог, по дням, пометки. */
+export async function orgStats(organizationIds: string[], period: Period, groupBy: "master" | "org" = "master") {
+  const where: Prisma.ReportWhereInput = { organizationId: { in: organizationIds }, ...periodWhere(period) };
+  const [groups, deleted, duplicates, late] = await Promise.all([
+    groupedTotals(where),
+    db.report.count({ where: { ...where, deletedAt: { not: null } } }),
+    db.report.count({ where: { ...where, deletedAt: null, duplicateOfId: { not: null }, duplicateDismissed: false } }),
+    db.report.count({ where: { ...where, deletedAt: null, isLate: true } }),
+  ]);
+
+  const ids = [...new Set(groups.map((g) => (groupBy === "master" ? g.masterId : g.organizationId)))];
+  const names =
+    groupBy === "master"
+      ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
+      : await db.organization.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
+  const nameOf = new Map(names.map((n) => [n.id, n.name]));
+
   const { rows, total } = summarize(
-    active.map((r) =>
-      groupBy === "master"
-        ? { ...r, key: r.masterId, label: r.master.name }
-        : { ...r, key: r.organizationId, label: r.organization.name },
-    ),
+    groups.map((g) => {
+      const key = groupBy === "master" ? g.masterId : g.organizationId;
+      return { ...g, key, label: nameOf.get(key) ?? "" };
+    }),
   );
-  return {
-    rows,
-    total,
-    deleted: reports.length - active.length,
-    duplicates: active.filter((r) => r.duplicateOfId && !r.duplicateDismissed).length,
-    late: active.filter((r) => r.isLate).length,
-  };
+  return { rows, total, days: byDay(groups), deleted, duplicates, late };
 }
 
 /** Валюты, которые уже встречались в точке (кроме стандартного списка добавятся в выбор). */

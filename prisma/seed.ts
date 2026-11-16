@@ -58,6 +58,7 @@ async function main() {
   await member(owner.id, vostok.id, "OWNER");
   await member(manager.id, center.id, "MANAGER");
   await member(damir.id, center.id, "MASTER");
+  await member(damir.id, vostok.id, "MASTER"); // Дамир в двух точках — видно переключатель
   await member(erlan.id, center.id, "MASTER");
   await member(nurlan.id, center.id, "MASTER");
   await member(nurlan.id, vostok.id, "MASTER");
@@ -95,6 +96,8 @@ async function main() {
     { org: center.id, master: manager.id, amount: 700, comment: "Сам стриг" },
     { org: vostok.id, master: nurlan.id, amount: 600 },
     { org: vostok.id, master: nurlan.id, amount: 400, type: "CASH" },
+    { org: vostok.id, master: damir.id, amount: 700, comment: "Фейд" },
+    { org: vostok.id, master: damir.id, amount: 400, type: "CASH" },
   ];
   const yesterdayList: R[] = [
     { org: center.id, master: damir.id, amount: 500 },
@@ -102,6 +105,7 @@ async function main() {
     { org: center.id, master: erlan.id, amount: 1000, type: "CASH" },
     { org: center.id, master: nurlan.id, amount: 15, currency: "USD" },
     { org: vostok.id, master: nurlan.id, amount: 500 },
+    { org: vostok.id, master: damir.id, amount: 600 },
   ];
 
   const create = (r: R, at: Date, extra: Partial<{ isLate: boolean; receivedAt: Date }> = {}) =>
@@ -136,6 +140,44 @@ async function main() {
     const at = new Date(yesterdayStart.getTime() + (10 * 60 + i * 40) * 60_000);
     yReports.push(await create(r, at));
   }
+
+  // История за 90 дней (позавчера и раньше) — чтобы было что смотреть за 7/30/60/90 дней.
+  // Псевдослучайно, но одинаково при каждом запуске сида.
+  let seed = 42;
+  const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pick = <T,>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)]!;
+  const prices = [300, 400, 500, 500, 600, 700, 800, 800, 1000, 1200] as const;
+  const staff = [
+    { org: center.id, masters: [damir.id, erlan.id, nurlan.id, manager.id] },
+    { org: vostok.id, masters: [nurlan.id, damir.id] },
+  ];
+  const history = [];
+  for (let back = 2; back < 90; back++) {
+    const dayStartAt = new Date(dayStart(today).getTime() - back * 24 * 3600_000);
+    for (const { org, masters } of staff) {
+      for (const master of masters) {
+        const n = Math.floor(rand() * 6); // 0–5 оплат в день
+        for (let k = 0; k < n; k++) {
+          const at = new Date(dayStartAt.getTime() + (10 * 60 + Math.floor(rand() * 11 * 60)) * 60_000);
+          const usd = rand() < 0.03;
+          history.push({
+            id: randomUUID(),
+            organizationId: org,
+            masterId: master,
+            createdById: master,
+            amount: (usd ? pick([10, 15, 20] as const) : pick(prices)) * 100,
+            currency: usd ? "USD" : "KGS",
+            paymentTypeCode: rand() < 0.7 ? "QR" : "CASH",
+            deviceCreatedAt: at,
+            serverReceivedAt: at,
+            businessDate: dayToDbDate(businessDayOf(at)),
+          });
+        }
+      }
+    }
+  }
+  await db.report.createMany({ data: history });
+  console.log(`История: ${history.length} оплат за 90 дней`);
 
   // Возможный дубль: Дамир случайно отправил вчерашние 500 дважды за минуту
   const original = yReports[0];
@@ -180,7 +222,7 @@ async function main() {
     { login: admin.login, role: "Админ платформы" },
     { login: owner.login, role: "Владелец (Центр, Восток-5)" },
     { login: manager.login, role: "Управляющий (Центр)" },
-    { login: damir.login, role: "Мастер (Центр)" },
+    { login: damir.login, role: "Мастер (Центр + Восток-5)" },
     { login: erlan.login, role: "Мастер (Центр)" },
     { login: nurlan.login, role: "Мастер (Центр + Восток-5)" },
     { login: bakyt.login, role: "Без точки, есть приглашение в Восток-5" },

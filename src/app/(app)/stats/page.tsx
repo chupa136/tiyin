@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { DayNav, HeroTotals, TotalsLines } from "@/components/reports";
+import { HeroTotals, PeriodBar, TotalsLines, dayLabel } from "@/components/reports";
 import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
+import { todayInBishkek } from "@/lib/dates";
+import { periodFromParams, periodQuery, type Period } from "@/lib/period";
 import { isManagerial } from "@/lib/permissions";
-import { dayFromParam, myDayStats, orgDayStats } from "@/lib/queries";
+import { myStats, orgStats } from "@/lib/queries";
 import type { TotalsRow } from "@/lib/report-rules";
 
 export default function StatsPage({ searchParams }: PageProps<"/stats">) {
@@ -17,21 +19,20 @@ export default function StatsPage({ searchParams }: PageProps<"/stats">) {
   );
 }
 
-function RowCard({ row, href }: { row: TotalsRow; href?: string }) {
+const rowClass = "flex flex-col gap-1 rounded-3xl border border-border bg-surface px-4 py-3 shadow-card";
+
+function RowCard({ row, href, title = row.label }: { row: TotalsRow; href?: string; title?: string }) {
   const body = (
     <>
       <div className="flex items-baseline justify-between">
-        <span className="font-semibold">{row.label}</span>
+        <span className="font-semibold">{title}</span>
         <span className="text-sm text-muted">{t.report.count(row.count)}</span>
       </div>
       <TotalsLines totals={row} />
     </>
   );
   return href ? (
-    <Link
-      href={href}
-      className="flex flex-col gap-1 rounded-3xl border border-border bg-surface px-4 py-3 shadow-card transition active:scale-[0.98]"
-    >
+    <Link href={href} className={`${rowClass} transition active:scale-[0.98]`}>
       {body}
     </Link>
   ) : (
@@ -39,22 +40,42 @@ function RowCard({ row, href }: { row: TotalsRow; href?: string }) {
   );
 }
 
+/** «По дням»: только если в периоде больше одного дня. Нажатие — открыть этот день. */
+function DaysSection({ days, period, params = {} }: { days: TotalsRow[]; period: Period; params?: Record<string, string> }) {
+  if (period.from === period.to || days.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="px-1 font-semibold">{t.period.byDays}</h2>
+      {days.map((d) => (
+        <RowCard
+          key={d.key}
+          row={d}
+          title={dayLabel(d.key)}
+          href={`/stats?${new URLSearchParams({ ...params, day: d.key })}`}
+        />
+      ))}
+    </section>
+  );
+}
+
 async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["searchParams"] }) {
   // Сначала сессия (динамика), потом «сегодня» — иначе Next пытается посчитать дату при пререндере.
   const { user, current, memberships } = await getContext();
   const sp = await searchParams;
-  const day = dayFromParam(sp.day);
   if (!current) redirect("/");
+  const period = periodFromParams(sp, todayInBishkek());
+  const pq = periodQuery(period);
 
   // Мастер — свои итоги
   if (!isManagerial(current.role)) {
-    const { rows, total } = await myDayStats(user.id, day);
+    const { rows, total, days } = await myStats(user.id, period);
     return (
       <>
         <PageTitle>{t.stats.myTitle}</PageTitle>
-        <DayNav day={day} path="/stats" />
+        <PeriodBar period={period} path="/stats" />
         <HeroTotals title={t.common.total} totals={total} />
         {rows.length > 1 && rows.map((r) => <RowCard key={r.key} row={r} />)}
+        <DaysSection days={days} period={period} />
       </>
     );
   }
@@ -62,10 +83,11 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["sear
   const ownerOrgs = memberships.filter((m) => m.role === "OWNER").map((m) => m.organizationId);
   const canSeeAll = ownerOrgs.length > 1;
   const all = canSeeAll && sp.scope === "all";
+  const scope: Record<string, string> = all ? { scope: "all" } : {};
 
   const stats = all
-    ? await orgDayStats(ownerOrgs, day, "org")
-    : await orgDayStats([current.organizationId], day, "master");
+    ? await orgStats(ownerOrgs, period, "org")
+    : await orgStats([current.organizationId], period, "master");
 
   const tab = (active: boolean) =>
     `flex-1 rounded-full py-2 text-center text-sm font-medium transition ${active ? "bg-surface text-accent shadow-card" : "text-muted"}`;
@@ -75,29 +97,35 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["sear
       <PageTitle>{t.stats.title}</PageTitle>
       {canSeeAll && (
         <div className="flex gap-1 rounded-full bg-surface-2 p-1">
-          <Link href={`/stats?day=${day}`} className={tab(!all)}>
+          <Link href={`/stats?${new URLSearchParams(pq)}`} className={tab(!all)}>
             {current.orgName}
           </Link>
-          <Link href={`/stats?day=${day}&scope=all`} className={tab(all)}>
+          <Link href={`/stats?${new URLSearchParams({ ...pq, scope: "all" })}`} className={tab(all)}>
             {t.org.allOrgs}
           </Link>
         </div>
       )}
-      <DayNav day={day} path="/stats" params={all ? { scope: "all" } : {}} />
+      <PeriodBar period={period} path="/stats" params={scope} />
 
       <HeroTotals title={all ? t.stats.allOrgsTotal : t.stats.orgTotal} totals={stats.total} />
 
       {stats.rows.map((r) => (
-        <RowCard key={r.key} row={r} href={all ? undefined : `/reports?day=${day}&master=${r.key}`} />
+        <RowCard
+          key={r.key}
+          row={r}
+          href={all ? undefined : `/reports?${new URLSearchParams({ ...pq, master: r.key })}`}
+        />
       ))}
 
       {(stats.deleted > 0 || stats.duplicates > 0 || stats.late > 0) && (
-        <Link href={`/reports?day=${day}`} className="flex flex-wrap gap-2">
+        <Link href={`/reports?${new URLSearchParams(pq)}`} className="flex flex-wrap gap-2">
           {stats.duplicates > 0 && <Badge tone="warning">{t.stats.duplicatesNote(stats.duplicates)}</Badge>}
           {stats.late > 0 && <Badge tone="warning">{t.stats.lateNote(stats.late)}</Badge>}
           {stats.deleted > 0 && <Badge>{t.stats.deletedNote(stats.deleted)}</Badge>}
         </Link>
       )}
+
+      <DaysSection days={stats.days} period={period} params={scope} />
     </>
   );
 }

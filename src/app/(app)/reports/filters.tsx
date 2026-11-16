@@ -9,12 +9,13 @@ export function ReportFilters({
   masters,
   paymentTypes,
 }: {
-  params: { day: string; master: string; type: string };
+  /** Период (day или from/to) + фильтры master/type. */
+  params: Record<string, string> & { master: string; type: string };
   masters: { id: string; name: string }[];
   paymentTypes: string[];
 }) {
   const router = useRouter();
-  const go = (patch: Partial<typeof params>) => {
+  const go = (patch: { master?: string; type?: string }) => {
     const next = { ...params, ...patch };
     const qs = new URLSearchParams(Object.entries(next).filter(([, v]) => v));
     router.replace(`/reports?${qs}`);

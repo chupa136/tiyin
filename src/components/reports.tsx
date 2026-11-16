@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { Badge, Card } from "@/components/ui";
 import { t } from "@/i18n";
-import { addDays, formatDay, formatTime, todayInBishkek, type DayString } from "@/lib/dates";
+import { PeriodPicker } from "@/components/period-picker";
+import { addDays, dbDateToDay, formatDay, formatTime, todayInBishkek, type DayString } from "@/lib/dates";
+import { matchPreset, type Period } from "@/lib/period";
 import { formatMoney, sortCurrencies } from "@/lib/money";
 import type { ReportListItem } from "@/lib/queries";
 import type { Totals } from "@/lib/report-rules";
@@ -15,28 +17,50 @@ export function dayLabel(day: DayString): string {
   return formatDay(day);
 }
 
-/** ← 15 ноября → — переключение дня через ?day=. */
-export function DayNav({ day, path, params = {} }: { day: DayString; path: string; params?: Record<string, string> }) {
+/** «Сегодня», «Последние 30 дней», «1 нояб. – 16 нояб.». */
+export function periodLabel(p: Period, today: DayString = todayInBishkek()): string {
+  if (p.from === p.to) return dayLabel(p.from);
+  const n = matchPreset(p, today);
+  if (n) return t.period.lastDaysLong(n);
+  return `${formatDay(p.from)} – ${formatDay(p.to)}`;
+}
+
+/**
+ * Полоса периода: в середине — выбор периода; для одного дня по бокам стрелки ← →.
+ * `params` — остальные параметры адреса (фильтры), сохраняются при смене периода.
+ */
+export function PeriodBar({ period, path, params = {} }: { period: Period; path: string; params?: Record<string, string> }) {
+  const today = todayInBishkek();
+  const single = period.from === period.to;
   const href = (d: DayString) => `${path}?${new URLSearchParams({ ...params, day: d })}`;
-  const isToday = day >= todayInBishkek();
   const arrow =
-    "flex size-11 items-center justify-center rounded-full text-accent transition active:scale-90 active:bg-accent/10";
+    "flex size-11 shrink-0 items-center justify-center rounded-full text-accent transition active:scale-90 active:bg-accent/10";
 
   return (
-    <div className="flex items-center justify-between rounded-full border border-border bg-surface p-1 shadow-card">
-      <Link href={href(addDays(day, -1))} className={arrow} aria-label={t.common.prevDay}>
-        <Icon name="chevronLeft" />
-      </Link>
-      <span className="font-semibold">{dayLabel(day)}</span>
-      {isToday ? (
-        <span className={`${arrow} opacity-25`} aria-hidden>
-          <Icon name="chevronRight" />
-        </span>
-      ) : (
-        <Link href={href(addDays(day, 1))} className={arrow} aria-label={t.common.nextDay}>
-          <Icon name="chevronRight" />
+    <div className="flex items-start justify-between rounded-[1.75rem] border border-border bg-surface p-1 shadow-card">
+      {single && (
+        <Link href={href(addDays(period.from, -1))} className={arrow} aria-label={t.common.prevDay}>
+          <Icon name="chevronLeft" />
         </Link>
       )}
+      <PeriodPicker
+        key={`${period.from}_${period.to}`}
+        label={periodLabel(period, today)}
+        period={period}
+        today={today}
+        path={path}
+        params={params}
+      />
+      {single &&
+        (period.from >= today ? (
+          <span className={`${arrow} opacity-25`} aria-hidden>
+            <Icon name="chevronRight" />
+          </span>
+        ) : (
+          <Link href={href(addDays(period.from, 1))} className={arrow} aria-label={t.common.nextDay}>
+            <Icon name="chevronRight" />
+          </Link>
+        ))}
     </div>
   );
 }
@@ -110,7 +134,7 @@ export function ReportBadges({ r }: { r: ReportListItem }) {
   );
 }
 
-export function ReportRow({ r, showMaster = false }: { r: ReportListItem; showMaster?: boolean }) {
+export function ReportRow({ r, showMaster = false, showOrg = false }: { r: ReportListItem; showMaster?: boolean; showOrg?: boolean }) {
   return (
     <li>
       <Link
@@ -121,6 +145,7 @@ export function ReportRow({ r, showMaster = false }: { r: ReportListItem; showMa
           <span className="text-sm text-muted">
             {formatTime(r.deviceCreatedAt)} · {t.paymentTypes[r.paymentTypeCode] ?? r.paymentTypeCode}
             {showMaster && <> · <span className="text-foreground">{r.master.name}</span></>}
+            {showOrg && <> · {r.organization.name}</>}
           </span>
           <span className={`tabular text-lg font-semibold ${r.deletedAt ? "line-through" : ""}`}>
             {formatMoney(r.amount, r.currency)}
@@ -133,13 +158,63 @@ export function ReportRow({ r, showMaster = false }: { r: ReportListItem; showMa
   );
 }
 
-export function ReportList({ reports, showMaster = false }: { reports: ReportListItem[]; showMaster?: boolean }) {
+/**
+ * Отчёты, сгруппированные по дням (новые сверху); у дня — заголовок с итогом из БД.
+ * `moreHref` — ссылка «Показать ещё», если загружены не все.
+ */
+export function ReportList({
+  reports,
+  dayTotals,
+  showMaster = false,
+  showOrg = false,
+  moreHref,
+}: {
+  reports: ReportListItem[];
+  dayTotals?: Map<DayString, Totals>;
+  showMaster?: boolean;
+  showOrg?: boolean;
+  moreHref?: string;
+}) {
   if (reports.length === 0) return <Card className="text-center text-muted">{t.report.noReports}</Card>;
+
+  const days = new Map<DayString, ReportListItem[]>();
+  for (const r of reports) {
+    const d = dbDateToDay(r.businessDate);
+    days.set(d, [...(days.get(d) ?? []), r]);
+  }
+  const showHeaders = days.size > 1 || dayTotals !== undefined;
+
   return (
-    <ul className="flex flex-col gap-2">
-      {reports.map((r) => (
-        <ReportRow key={r.id} r={r} showMaster={showMaster} />
-      ))}
-    </ul>
+    <div className="flex flex-col gap-4">
+      {[...days].map(([day, list]) => {
+        const totals = dayTotals?.get(day);
+        return (
+          <section key={day} className="flex flex-col gap-2">
+            {showHeaders && (
+              <h2 className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-[5] -mx-1 flex items-baseline justify-between gap-3 rounded-xl bg-background/90 px-1 py-1 backdrop-blur">
+                <span className="font-semibold">{dayLabel(day)}</span>
+                {totals && (
+                  <span className="tabular text-sm text-muted">
+                    {sortCurrencies(Object.keys(totals.currencies))
+                      .map((cur) => formatMoney(totals.currencies[cur]!.total, cur))
+                      .join(" · ")}
+                  </span>
+                )}
+              </h2>
+            )}
+            <ul className="flex flex-col gap-2">
+              {list.map((r) => (
+                <ReportRow key={r.id} r={r} showMaster={showMaster} showOrg={showOrg} />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+      {moreHref && (
+        <Link href={moreHref} scroll={false} className="flex min-h-12 items-center justify-center rounded-2xl border border-border bg-surface font-semibold text-accent shadow-card active:scale-[0.98]">
+          {t.period.showMore}
+        </Link>
+      )}
+    </div>
   );
 }
