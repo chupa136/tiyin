@@ -63,6 +63,7 @@ const paths = {
       <path d="M6 12h10" />
     </>
   ),
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   chevronLeft: <path d="M15 5l-7 7 7 7" />,
   chevronRight: <path d="M9 5l7 7-7 7" />,
   chevronDown: <path d="M6 9l6 6 6-6" />,
