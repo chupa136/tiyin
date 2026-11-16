@@ -35,6 +35,15 @@ export const PHOTO_TARGET_BYTES = 300 * 1024;
 /** Сервер не примет файл больше этого (защита от несжатых загрузок). */
 export const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 
+// Хранение фото по возрасту (scripts/photo-maintenance.ts, запускать раз в сутки):
+// первые дни — как загружено (≤300 КБ); потом пережимаем сильно (их почти не смотрят);
+// после photoRetentionDays точки (90) — удаляем файл, в отчёте остаётся «фото удалено по сроку».
+export const PHOTO_COMPRESS_AFTER_DAYS = 3;
+export const PHOTO_ARCHIVE_MAX_SIDE = 800;
+export const PHOTO_ARCHIVE_QUALITY = 45;
+/** Файл меньше этого уже сжат (или изначально маленький) — не трогаем. */
+export const PHOTO_ARCHIVE_SKIP_BYTES = 100 * 1024;
+
 /**
  * Валюта — код ISO 4217 из 3 латинских букв. Не свободный текст: иначе «доллар», «USD» и «долл.»
  * посчитались бы как три разные валюты и итоги развалились бы.
