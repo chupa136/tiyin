@@ -1,0 +1,68 @@
+// Иконки линиями 24×24 (в стиле Lucide, нарисованы вручную — без лишнего пакета).
+import type { SVGProps } from "react";
+
+const paths = {
+  chart: (
+    <>
+      <path d="M3 3v18h18" />
+      <path d="M7 15v2" />
+      <path d="M11 11v6" />
+      <path d="M15 7v10" />
+      <path d="M19 12v5" />
+    </>
+  ),
+  receipt: (
+    <>
+      <path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z" />
+      <path d="M9 8h6" />
+      <path d="M9 12h6" />
+      <path d="M9 16h3" />
+    </>
+  ),
+  plus: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v8" />
+      <path d="M8 12h8" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+      <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+      <path d="M18.5 14.5a6.5 6.5 0 0 1 3 5.5" />
+    </>
+  ),
+  menu: (
+    <>
+      <path d="M4 7h16" />
+      <path d="M4 12h16" />
+      <path d="M4 17h16" />
+    </>
+  ),
+  shield: <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" />,
+  chevronLeft: <path d="M15 5l-7 7 7 7" />,
+  chevronRight: <path d="M9 5l7 7-7 7" />,
+  chevronDown: <path d="M6 9l6 6 6-6" />,
+} as const;
+
+export type IconName = keyof typeof paths;
+
+export function Icon({ name, className = "size-6", ...props }: { name: IconName } & SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={className}
+      {...props}
+    >
+      {paths[name]}
+    </svg>
+  );
+}

@@ -19,7 +19,7 @@ export function OrgSwitcher({
       value={current}
       disabled={pending}
       onChange={(e) => start(() => switchOrgAction(e.target.value))}
-      className="max-w-[60vw] truncate rounded-lg bg-transparent py-1 pr-6 text-lg font-semibold outline-none"
+      className="max-w-[55vw] truncate rounded-lg bg-transparent py-1 pr-1 text-lg font-bold tracking-tight outline-none"
     >
       {options.map((o) => (
         <option key={o.id} value={o.id}>

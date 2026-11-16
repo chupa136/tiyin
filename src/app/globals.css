@@ -1,38 +1,90 @@
 @import "tailwindcss";
 
+/* Тема следует настройке телефона/браузера: светлая или тёмная. */
 :root {
-  --background: #f4f4f5;
+  --background: #f2f2f7;
   --surface: #ffffff;
+  --surface-2: #e9e9ef;
   --foreground: #18181b;
-  --muted: #71717a;
-  --border: #e4e4e7;
+  --muted: #6b6b76;
+  --border: #e3e3e8;
   --accent: #0f766e;
+  --accent-strong: #115e59;
   --accent-foreground: #ffffff;
-  --danger: #b91c1c;
+  --danger: #c0262d;
   --warning: #b45309;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 8px rgb(0 0 0 / 0.04);
   color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b0b0e;
+    --surface: #18181c;
+    --surface-2: #232329;
+    --foreground: #f4f4f5;
+    --muted: #9d9daa;
+    --border: #2a2a31;
+    --accent: #2dd4bf;
+    --accent-strong: #14b8a6;
+    --accent-foreground: #04201d;
+    --danger: #f87171;
+    --warning: #fbbf24;
+    --shadow: none;
+    color-scheme: dark;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
   --color-accent-foreground: var(--accent-foreground);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
+  --shadow-card: var(--shadow);
   --font-sans: var(--font-inter);
+}
+
+html {
+  /* Убирает задержку нажатия и двойной тап-зум на кнопках */
+  touch-action: manipulation;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   -webkit-tap-highlight-color: transparent;
+  /* Без «резинки» всей страницы, как в приложении */
+  overscroll-behavior-y: none;
 }
 
 /* Цифры одинаковой ширины — суммы ровно стоят в столбцах */
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Заглушка загрузки появляется только если ждать дольше 300 мс — быстрые переходы не мигают. */
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.skeleton-delayed {
+  animation: skeleton-in 200ms ease-out 300ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-delayed {
+    animation: none;
+  }
 }

@@ -4,14 +4,14 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAt
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-accent-foreground hover:opacity-90",
-  secondary: "bg-surface text-foreground border border-border hover:bg-background",
-  danger: "bg-surface text-danger border border-danger/40 hover:bg-danger/5",
+  primary: "bg-accent text-accent-foreground shadow-card hover:bg-accent-strong",
+  secondary: "bg-surface text-foreground border border-border shadow-card hover:bg-surface-2",
+  danger: "bg-surface text-danger border border-danger/30 hover:bg-danger/5",
   ghost: "text-accent hover:bg-accent/10",
 };
 
 export function buttonClass(variant: Variant = "primary", extra = "") {
-  return `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-base font-medium transition disabled:opacity-50 ${variants[variant]} ${extra}`;
+  return `inline-flex min-h-12 select-none items-center justify-center gap-2 rounded-2xl px-4 text-base font-semibold transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 ${variants[variant]} ${extra}`;
 }
 
 export function Button({
@@ -23,7 +23,7 @@ export function Button({
 }
 
 const fieldClass =
-  "min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
+  "min-h-12 w-full rounded-2xl border border-border bg-surface px-4 text-base outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15";
 
 export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${fieldClass} ${className}`} />;
@@ -44,7 +44,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-border bg-surface p-4 ${className}`}>{children}</div>;
+  return <div className={`rounded-3xl border border-border bg-surface p-4 shadow-card ${className}`}>{children}</div>;
 }
 
 export function ErrorText({ children }: { children?: ReactNode }) {
@@ -63,20 +63,20 @@ export function SuccessText({ children }: { children?: ReactNode }) {
 
 export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "warning" | "danger" | "accent" }) {
   const tones = {
-    muted: "bg-background text-muted",
+    muted: "bg-surface-2 text-muted",
     warning: "bg-warning/10 text-warning",
     danger: "bg-danger/10 text-danger",
     accent: "bg-accent/10 text-accent",
   };
-  return <span className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
 }
 
-/** Заглушка на время загрузки данных за <Suspense>. */
+/** Заглушка на время загрузки данных за <Suspense>. Появляется с задержкой (см. globals.css). */
 export function Skeleton({ lines = 3 }: { lines?: number }) {
   return (
-    <div className="flex animate-pulse flex-col gap-3" aria-busy="true">
+    <div className="skeleton-delayed flex flex-col gap-3" aria-busy="true">
       {Array.from({ length: lines }, (_, i) => (
-        <div key={i} className="h-14 rounded-2xl bg-border/60" />
+        <div key={i} className="h-16 animate-pulse rounded-3xl bg-surface-2" />
       ))}
     </div>
   );
@@ -85,7 +85,7 @@ export function Skeleton({ lines = 3 }: { lines?: number }) {
 export function PageTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h1 className="text-xl font-semibold">{children}</h1>
+      <h1 className="text-2xl font-bold tracking-tight">{children}</h1>
       {aside}
     </div>
   );

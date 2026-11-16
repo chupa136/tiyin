@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { DayNav, TotalsLines } from "@/components/reports";
+import { DayNav, HeroTotals, TotalsLines } from "@/components/reports";
 import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { isManagerial } from "@/lib/permissions";
 import { dayFromParam, myDayStats, orgDayStats } from "@/lib/queries";
-import type { Totals, TotalsRow } from "@/lib/report-rules";
+import type { TotalsRow } from "@/lib/report-rules";
 
 export default function StatsPage({ searchParams }: PageProps<"/stats">) {
   return (
@@ -28,23 +28,14 @@ function RowCard({ row, href }: { row: TotalsRow; href?: string }) {
     </>
   );
   return href ? (
-    <Link href={href} className="flex flex-col gap-1 rounded-2xl border border-border bg-surface px-4 py-3">
+    <Link
+      href={href}
+      className="flex flex-col gap-1 rounded-3xl border border-border bg-surface px-4 py-3 shadow-card transition active:scale-[0.98]"
+    >
       {body}
     </Link>
   ) : (
     <Card className="flex flex-col gap-1 py-3">{body}</Card>
-  );
-}
-
-function TotalCard({ title, totals }: { title: string; totals: Totals }) {
-  return (
-    <Card className="flex flex-col gap-1 border-accent/40 bg-accent/5">
-      <div className="flex items-baseline justify-between">
-        <span className="font-semibold">{title}</span>
-        <span className="text-sm text-muted">{t.report.count(totals.count)}</span>
-      </div>
-      <TotalsLines totals={totals} />
-    </Card>
   );
 }
 
@@ -62,7 +53,7 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["sear
       <>
         <PageTitle>{t.stats.myTitle}</PageTitle>
         <DayNav day={day} path="/stats" />
-        <TotalCard title={t.common.total} totals={total} />
+        <HeroTotals title={t.common.total} totals={total} />
         {rows.length > 1 && rows.map((r) => <RowCard key={r.key} row={r} />)}
       </>
     );
@@ -77,13 +68,13 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["sear
     : await orgDayStats([current.organizationId], day, "master");
 
   const tab = (active: boolean) =>
-    `flex-1 rounded-lg py-2 text-center text-sm font-medium ${active ? "bg-surface text-accent shadow-sm" : "text-muted"}`;
+    `flex-1 rounded-full py-2 text-center text-sm font-medium transition ${active ? "bg-surface text-accent shadow-card" : "text-muted"}`;
 
   return (
     <>
       <PageTitle>{t.stats.title}</PageTitle>
       {canSeeAll && (
-        <div className="flex gap-1 rounded-xl bg-border/50 p-1">
+        <div className="flex gap-1 rounded-full bg-surface-2 p-1">
           <Link href={`/stats?day=${day}`} className={tab(!all)}>
             {current.orgName}
           </Link>
@@ -94,7 +85,7 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["sear
       )}
       <DayNav day={day} path="/stats" params={all ? { scope: "all" } : {}} />
 
-      <TotalCard title={all ? t.stats.allOrgsTotal : t.stats.orgTotal} totals={stats.total} />
+      <HeroTotals title={all ? t.stats.allOrgsTotal : t.stats.orgTotal} totals={stats.total} />
 
       {stats.rows.map((r) => (
         <RowCard key={r.key} row={r} href={all ? undefined : `/reports?day=${day}&master=${r.key}`} />

@@ -10,13 +10,17 @@ import { OrgSwitcher } from "./org-switcher";
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
-      <header className="sticky top-0 z-10 flex min-h-14 items-center justify-between gap-2 border-b border-border bg-surface px-4">
-        <Suspense fallback={<span className="text-lg font-semibold text-accent">{APP_NAME}</span>}>
+      <header className="sticky top-0 z-10 flex min-h-14 items-center justify-between gap-3 border-b border-border/70 bg-background/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <Suspense fallback={<span className="text-lg font-bold tracking-tight text-accent">{APP_NAME}</span>}>
           <HeaderContent />
         </Suspense>
       </header>
-      <main className="flex flex-1 flex-col gap-4 px-4 pb-24 pt-4">{children}</main>
-      <Suspense fallback={null}>
+      <main className="flex flex-1 flex-col gap-4 px-4 pb-28 pt-4">{children}</main>
+      <Suspense
+        fallback={
+          <div className="fixed inset-x-0 bottom-0 z-10 h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-border/70 bg-surface/85 backdrop-blur-xl" />
+        }
+      >
         <Nav />
       </Suspense>
     </div>
@@ -34,12 +38,17 @@ async function HeaderContent() {
           options={memberships.map((m) => ({ id: m.organizationId, name: m.orgName }))}
         />
       ) : (
-        <span className="truncate text-lg font-semibold">{current?.orgName ?? APP_NAME}</span>
+        <span className="truncate text-lg font-bold tracking-tight">{current?.orgName ?? APP_NAME}</span>
       )}
-      <span className="shrink-0 text-right text-xs leading-tight text-muted">
-        {user.name}
-        <br />
-        {current ? t.roles[current.role] : user.isAdmin ? t.roles.ADMIN : ""}
+      <span className="flex shrink-0 items-center gap-2">
+        <span className="text-right text-xs leading-tight">
+          <span className="font-medium">{user.name}</span>
+          <br />
+          <span className="text-muted">{current ? t.roles[current.role] : user.isAdmin ? t.roles.ADMIN : ""}</span>
+        </span>
+        <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-accent/15 text-sm font-bold text-accent">
+          {user.name.trim().charAt(0).toUpperCase()}
+        </span>
       </span>
     </>
   );
@@ -52,23 +61,23 @@ async function Nav() {
   let items: NavItem[];
   if (!current) {
     items = [
-      ...(user.isAdmin ? [{ href: "/admin", label: t.admin.title, icon: "⚙️" }] : []),
-      { href: "/settings", label: t.nav.settings, icon: "☰" },
+      ...(user.isAdmin ? [{ href: "/admin", label: t.admin.title, icon: "shield" } satisfies NavItem] : []),
+      { href: "/settings", label: t.nav.settings, icon: "menu" },
     ];
   } else if (isManagerial(current.role)) {
     items = [
-      { href: "/stats", label: t.nav.today, icon: "📊" },
-      { href: "/reports", label: t.nav.reports, icon: "🧾" },
-      { href: "/report/new", label: t.nav.newReport, icon: "➕" },
-      { href: "/team", label: t.nav.team, icon: "👥" },
-      { href: "/settings", label: t.nav.settings, icon: "☰" },
+      { href: "/stats", label: t.nav.today, icon: "chart" },
+      { href: "/reports", label: t.nav.reports, icon: "receipt" },
+      { href: "/report/new", label: t.nav.newReport, icon: "plus" },
+      { href: "/team", label: t.nav.team, icon: "users" },
+      { href: "/settings", label: t.nav.settings, icon: "menu" },
     ];
   } else {
     items = [
-      { href: "/report/new", label: t.nav.newReport, icon: "➕" },
-      { href: "/reports", label: t.nav.myReports, icon: "🧾" },
-      { href: "/stats", label: t.nav.myStats, icon: "📊" },
-      { href: "/settings", label: t.nav.settings, icon: "☰" },
+      { href: "/report/new", label: t.nav.newReport, icon: "plus" },
+      { href: "/reports", label: t.nav.myReports, icon: "receipt" },
+      { href: "/stats", label: t.nav.myStats, icon: "chart" },
+      { href: "/settings", label: t.nav.settings, icon: "menu" },
     ];
   }
   return <BottomNav items={items} />;

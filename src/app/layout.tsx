@@ -17,7 +17,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0f766e",
+  // Цвет полоски браузера — под фон приложения в каждой теме (см. globals.css)
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0e" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

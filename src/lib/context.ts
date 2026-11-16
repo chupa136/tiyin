@@ -22,11 +22,11 @@ export type AppContext = {
   current: OrgMembership | null;
 };
 
-/** Пользователь + его активные точки + текущая точка. Один раз на рендер. */
-export const getContext = cache(async (allowMustChange = false): Promise<AppContext> => {
-  const user = await requireUser({ allowMustChange });
+/** Активные точки пользователя. Отдельный cache: шапка и страница зовут getContext с разным
+ *  allowMustChange — без этого точки читались бы из БД дважды за рендер. */
+const loadMemberships = cache(async (userId: string): Promise<OrgMembership[]> => {
   const rows = await db.membership.findMany({
-    where: { userId: user.id, active: true, organization: { archivedAt: null } },
+    where: { userId, active: true, organization: { archivedAt: null } },
     select: {
       organizationId: true,
       role: true,
@@ -35,7 +35,7 @@ export const getContext = cache(async (allowMustChange = false): Promise<AppCont
     orderBy: { organization: { name: "asc" } },
   });
 
-  const memberships: OrgMembership[] = rows.map((m) => ({
+  return rows.map((m) => ({
     organizationId: m.organizationId,
     orgName: m.organization.name,
     businessId: m.organization.businessId,
@@ -43,6 +43,12 @@ export const getContext = cache(async (allowMustChange = false): Promise<AppCont
     largeAmountKgs: m.organization.largeAmountKgs,
     largeAmountUsd: m.organization.largeAmountUsd,
   }));
+});
+
+/** Пользователь + его активные точки + текущая точка. Один раз на рендер. */
+export const getContext = cache(async (allowMustChange = false): Promise<AppContext> => {
+  const user = await requireUser({ allowMustChange });
+  const memberships = await loadMemberships(user.id);
 
   return {
     user,

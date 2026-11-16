@@ -36,7 +36,7 @@ function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-background p-1">
+    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-surface-2 p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -44,8 +44,8 @@ function Segmented<T extends string>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-11 rounded-lg text-base font-medium transition ${
-            value === o.value ? "bg-surface text-accent shadow-sm" : "text-muted"
+          className={`min-h-11 select-none rounded-xl text-base font-semibold transition active:scale-[0.97] ${
+            value === o.value ? "bg-surface text-accent shadow-card" : "text-muted"
           }`}
         >
           {o.label}
