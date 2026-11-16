@@ -69,6 +69,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Длинные списки: браузер не рисует то, что за экраном (заметно на слабых телефонах). */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
 /* Заглушка загрузки появляется только если ждать дольше 300 мс — быстрые переходы не мигают. */
 @keyframes skeleton-in {
   from {

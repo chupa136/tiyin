@@ -32,7 +32,7 @@ function RowCard({ row, href, title = row.label }: { row: TotalsRow; href?: stri
     </>
   );
   return href ? (
-    <Link href={href} className={`${rowClass} transition active:scale-[0.98]`}>
+    <Link href={href} prefetch={false} className={`${rowClass} transition active:scale-[0.98]`}>
       {body}
     </Link>
   ) : (
@@ -44,7 +44,7 @@ function RowCard({ row, href, title = row.label }: { row: TotalsRow; href?: stri
 function DaysSection({ days, period, params = {} }: { days: TotalsRow[]; period: Period; params?: Record<string, string> }) {
   if (period.from === period.to || days.length === 0) return null;
   return (
-    <section className="flex flex-col gap-2">
+    <section className="cv-auto flex flex-col gap-2">
       <h2 className="px-1 font-semibold">{t.period.byDays}</h2>
       {days.map((d) => (
         <RowCard

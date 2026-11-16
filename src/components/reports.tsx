@@ -139,6 +139,8 @@ export function ReportRow({ r, showMaster = false, showOrg = false }: { r: Repor
     <li>
       <Link
         href={`/reports/${r.id}`}
+        // Длинный список: без заранее подгрузки каждой карточки (иначе десятки запросов при прокрутке)
+        prefetch={false}
         className={`flex flex-col gap-1 rounded-3xl border border-border bg-surface px-4 py-3 shadow-card transition active:scale-[0.98] ${r.deletedAt ? "opacity-60" : ""}`}
       >
         <div className="flex items-baseline justify-between gap-3">
@@ -189,9 +191,9 @@ export function ReportList({
       {[...days].map(([day, list]) => {
         const totals = dayTotals?.get(day);
         return (
-          <section key={day} className="flex flex-col gap-2">
+          <section key={day} className="cv-auto flex flex-col gap-2">
             {showHeaders && (
-              <h2 className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-[5] -mx-1 flex items-baseline justify-between gap-3 rounded-xl bg-background/90 px-1 py-1 backdrop-blur">
+              <h2 className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-[5] -mx-1 flex items-baseline justify-between gap-3 rounded-xl bg-background px-1 py-1">
                 <span className="font-semibold">{dayLabel(day)}</span>
                 {totals && (
                   <span className="tabular text-sm text-muted">
@@ -211,7 +213,7 @@ export function ReportList({
         );
       })}
       {moreHref && (
-        <Link href={moreHref} scroll={false} className="flex min-h-12 items-center justify-center rounded-2xl border border-border bg-surface font-semibold text-accent shadow-card active:scale-[0.98]">
+        <Link href={moreHref} scroll={false} prefetch={false} className="flex min-h-12 items-center justify-center rounded-2xl border border-border bg-surface font-semibold text-accent shadow-card active:scale-[0.98]">
           {t.period.showMore}
         </Link>
       )}

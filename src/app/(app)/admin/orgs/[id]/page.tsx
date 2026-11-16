@@ -63,6 +63,7 @@ async function AdminOrg({ params, searchParams }: Pick<PageProps<"/admin/orgs/[i
             <Link
               key={d.key}
               href={`/admin/orgs/${org.id}?day=${d.key}`}
+              prefetch={false}
               className="flex items-baseline justify-between gap-3 rounded-2xl bg-surface-2 px-3 py-2 active:scale-[0.98]"
             >
               <span className="font-medium">{dayLabel(d.key)}</span>

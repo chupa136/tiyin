@@ -32,7 +32,7 @@ export const reportListSelect = {
 export type ReportListItem = Prisma.ReportGetPayload<{ select: typeof reportListSelect }>;
 
 /** Сколько отчётов грузить за раз в списке; дальше — «Показать ещё». */
-export const REPORTS_PAGE = 100;
+export const REPORTS_PAGE = 50;
 const MAX_REPORTS = 2000;
 
 function periodWhere(p: Period) {
