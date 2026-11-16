@@ -17,6 +17,8 @@ export const ru = {
     networkError: "Нет связи с сервером. Проверьте интернет.",
     forbidden: "Нет доступа",
     notFound: "Не найдено",
+    notFoundText: "Такой страницы нет или у вас нет к ней доступа.",
+    toHome: "На главную",
     today: "Сегодня",
     yesterday: "Вчера",
     prevDay: "Предыдущий день",

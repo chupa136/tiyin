@@ -1,14 +1,13 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { redirect } from "next/navigation";
 import { LOGIN_LOCK_MINUTES, LOGIN_MAX_FAILS } from "@/config/app";
 import { t } from "@/i18n";
 import { createSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { normalizeLogin, verifyPassword } from "@/lib/password";
 
-export type LoginState = { error?: string; login?: string };
+export type LoginState = { error?: string; login?: string; ok?: boolean };
 
 // Для несуществующего логина всё равно считаем bcrypt, чтобы по времени ответа
 // нельзя было понять, есть ли такой пользователь.
@@ -47,5 +46,6 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
 
   await db.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
   await createSession(user.id);
-  redirect("/");
+  // Переход делает форма полной перезагрузкой (см. login-form.tsx).
+  return { ok: true };
 }

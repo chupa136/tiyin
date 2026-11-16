@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Button, Card, PageTitle, Skeleton, buttonClass } from "@/components/ui";
+import { Card, PageTitle, Skeleton, buttonClass } from "@/components/ui";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
-import { logoutAction } from "../actions";
+import { LogoutButton } from "./logout-button";
 
 export default function SettingsPage() {
   return (
@@ -19,11 +19,7 @@ export default function SettingsPage() {
         <Link href="/invitations" className={buttonClass("secondary")}>
           {t.settings.invitations}
         </Link>
-        <form action={logoutAction}>
-          <Button variant="danger" className="w-full">
-            {t.settings.logout}
-          </Button>
-        </form>
+        <LogoutButton />
       </div>
     </>
   );

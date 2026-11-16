@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Card, PageTitle } from "@/components/ui";
 import { t } from "@/i18n";
 import { requireUser } from "@/lib/auth";
@@ -18,6 +18,6 @@ export default function AdminPage() {
 
 async function AdminOnly() {
   const user = await requireUser();
-  if (!user.isAdmin) notFound();
+  if (!user.isAdmin) redirect("/");
   return <Card className="text-sm text-muted">{t.admin.comingSoon}</Card>;
 }

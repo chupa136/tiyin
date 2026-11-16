@@ -1,12 +1,19 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { Button, ErrorText, Field, Input } from "@/components/ui";
 import { t } from "@/i18n";
 import { loginAction, type LoginState } from "./actions";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {});
+  const busy = pending || state.ok === true;
+
+  // Полная перезагрузка, а не переход внутри приложения: иначе браузер может
+  // показать страницы, запомненные у прошлого пользователя (например, /admin).
+  useEffect(() => {
+    if (state.ok) window.location.replace("/");
+  }, [state.ok]);
 
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -25,8 +32,8 @@ export function LoginForm() {
         <Input name="password" type="password" autoComplete="current-password" required />
       </Field>
       <ErrorText>{state.error}</ErrorText>
-      <Button type="submit" disabled={pending}>
-        {pending ? t.common.loading : t.login.submit}
+      <Button type="submit" disabled={busy}>
+        {busy ? t.common.loading : t.login.submit}
       </Button>
     </form>
   );
