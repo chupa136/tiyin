@@ -3,6 +3,7 @@
 import type { Role } from "@prisma/client";
 import { useActionState, useState, useTransition } from "react";
 import { Dropdown } from "@/components/dropdown";
+import { RoleChange } from "@/components/role-change";
 import { Button, Card, ErrorText, Field, Input, SuccessText } from "@/components/ui";
 import { t } from "@/i18n";
 import {
@@ -99,27 +100,9 @@ export function InviteForm({ roles }: { roles: Role[] }) {
   );
 }
 
-/** Роль сотрудника — выбор для владельца (управляющий ↔ мастер). */
-export function RolePicker({ userId, role }: { userId: string; role: Role }) {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string>();
-  return (
-    <span className="flex flex-col items-end gap-1">
-      <Dropdown
-        size="sm"
-        value={role}
-        disabled={pending}
-        ariaLabel={t.team.role}
-        onChange={(v) => start(async () => setError((await changeRoleAction(userId, v as Role)).error))}
-        options={[
-          { value: "MANAGER", label: t.roles.MANAGER },
-          { value: "MASTER", label: t.roles.MASTER },
-        ]}
-        className="w-40"
-      />
-      {error && <span className="text-xs text-danger">{error}</span>}
-    </span>
-  );
+/** Роль сотрудника — выбор для владельца (управляющий ↔ мастер), с подтверждением. */
+export function RolePicker({ userId, name, role }: { userId: string; name: string; role: Role }) {
+  return <RoleChange name={name} role={role} run={(r) => changeRoleAction(userId, r)} />;
 }
 
 export function MemberActions({ userId, name, canReset }: { userId: string; name: string; canReset: boolean }) {

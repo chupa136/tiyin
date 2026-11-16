@@ -245,6 +245,12 @@ export const ru = {
     pendingInvites: "Ожидают ответа",
     cancelInvite: "Отозвать",
     you: "вы",
+    roleConfirmTitle: "Сменить роль?",
+    roleConfirm: (name: string, from: string, to: string) => `${name}: «${from}» → «${to}».`,
+    roleConfirmYes: (role: string) => `Да, сделать: ${role.toLowerCase()}`,
+    roleManagerMeans:
+      "Управляющий видит все отчёты и итоги точки, может править и удалять отчёты мастеров, добавлять мастеров и сбрасывать им пароли.",
+    roleMasterMeans: "Мастер будет видеть только свои отчёты и итоги. Доступ к команде и чужим отчётам пропадёт.",
   },
   invitations: {
     title: "Приглашения",

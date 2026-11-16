@@ -2,7 +2,7 @@
 
 import type { Role } from "@prisma/client";
 import { useActionState, useState, useTransition } from "react";
-import { Dropdown } from "@/components/dropdown";
+import { RoleChange } from "@/components/role-change";
 import { LazyDialog } from "@/components/lazy-dialog";
 import { Button, ErrorText, Field, Input, SuccessText } from "@/components/ui";
 import { t } from "@/i18n";
@@ -143,33 +143,10 @@ export function ResetPasswordButton({ userId, name }: { userId: string; name: st
   );
 }
 
-/** Роль в точке (управляющий / мастер); владельца не меняем. */
-export function RoleSelect({ membershipId, role }: { membershipId: string; role: Role }) {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string>();
+/** Роль в точке (управляющий / мастер) с подтверждением; владельца не меняем. */
+export function RoleSelect({ membershipId, name, role }: { membershipId: string; name: string; role: Role }) {
   if (role === "OWNER") return <span className="text-xs font-medium text-accent">{t.roles.OWNER}</span>;
-  return (
-    <span className="flex flex-col">
-      <Dropdown
-        size="sm"
-        value={role}
-        disabled={pending}
-        ariaLabel={t.team.role}
-        onChange={(v) =>
-          start(async () => {
-            const r = await setRoleAction(membershipId, v as Role);
-            setError(r.error);
-          })
-        }
-        options={[
-          { value: "MANAGER", label: t.roles.MANAGER },
-          { value: "MASTER", label: t.roles.MASTER },
-        ]}
-        className="w-40"
-      />
-      {error && <span className="text-xs text-danger">{error}</span>}
-    </span>
-  );
+  return <RoleChange name={name} role={role} run={(r) => setRoleAction(membershipId, r)} />;
 }
 
 /** Кнопки в шапке обзора: формы открываются в окне, а не занимают место на странице. */

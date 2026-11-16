@@ -53,7 +53,7 @@ async function Team() {
                     {m.user.name} {me && <span className="text-sm font-normal text-muted">({t.team.you})</span>}
                   </span>
                   {!me && canChangeRole(actor, orgId, m.role, m.role === "MASTER" ? "MANAGER" : "MASTER") ? (
-                    <RolePicker userId={m.user.id} role={m.role} />
+                    <RolePicker userId={m.user.id} name={m.user.name} role={m.role} />
                   ) : (
                     <Badge tone={m.role === "OWNER" ? "accent" : "muted"}>{t.roles[m.role]}</Badge>
                   )}

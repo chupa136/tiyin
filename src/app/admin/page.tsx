@@ -195,7 +195,7 @@ function MemberRow({ m, adminId }: { m: TreeMember; adminId: string }) {
         <div className="text-xs text-muted">@{m.login}</div>
       </td>
       <td className="py-2 pr-3">
-        <RoleSelect membershipId={m.membershipId} role={m.role} />
+        <RoleSelect membershipId={m.membershipId} name={m.name} role={m.role} />
       </td>
       <td className="py-2 pr-3">
         <span className="flex flex-wrap gap-1">
