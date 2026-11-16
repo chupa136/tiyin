@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { PhotoPicker } from "@/components/photo-picker";
-import { Button, ErrorText, Field, Input, Select, SuccessText } from "@/components/ui";
+import { Dropdown } from "@/components/dropdown";
+import { Button, ErrorText, Field, Input, SuccessText } from "@/components/ui";
 import { CurrencyPicker } from "@/components/currency-picker";
 import { COMMENT_MAX_LENGTH, type CurrencyCode } from "@/config/app";
 import { t } from "@/i18n";
@@ -46,13 +47,12 @@ export function EditReportForm({
       </Field>
       <div>
         <Field label={t.report.paymentType}>
-          <Select name="paymentType" defaultValue={paymentType}>
-            {paymentTypes.map((p) => (
-              <option key={p} value={p}>
-                {t.paymentTypes[p] ?? p}
-              </option>
-            ))}
-          </Select>
+          <Dropdown
+            name="paymentType"
+            ariaLabel={t.report.paymentType}
+            defaultValue={paymentType}
+            options={paymentTypes.map((p) => ({ value: p, label: t.paymentTypes[p] ?? p }))}
+          />
         </Field>
       </div>
       <Field label={t.report.comment}>

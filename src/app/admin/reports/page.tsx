@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Dropdown } from "@/components/dropdown";
 import { PeriodBar, ReportBadges } from "@/components/reports";
 import { Card, Skeleton } from "@/components/ui";
 import { t } from "@/i18n";
@@ -8,6 +9,7 @@ import { dbDateToDay, formatDay, formatTime, todayInBishkek } from "@/lib/dates"
 import { db } from "@/lib/db";
 import { formatMoney, sortCurrencies } from "@/lib/money";
 import { periodFromParams, periodQuery } from "@/lib/period";
+import { Pager, pageFromParam } from "../pager";
 
 export default function AdminReportsPage({ searchParams }: PageProps<"/admin/reports">) {
   return (
@@ -21,7 +23,7 @@ export default function AdminReportsPage({ searchParams }: PageProps<"/admin/rep
 }
 
 const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
-const control = "min-h-10 rounded-xl border border-border bg-surface px-3 text-sm";
+const control = "min-h-9 rounded-xl border border-border bg-surface px-3 text-sm";
 
 async function Reports({ searchParams }: { searchParams: PageProps<"/admin/reports">["searchParams"] }) {
   await requireAdmin();
@@ -34,7 +36,7 @@ async function Reports({ searchParams }: { searchParams: PageProps<"/admin/repor
     flag: (ADMIN_FLAGS as readonly string[]).includes(flag) ? (flag as AdminFlag) : undefined,
     q: str(sp.q).slice(0, 50) || undefined,
   };
-  const page = Math.max(1, Number.parseInt(str(sp.page), 10) || 1);
+  const page = pageFromParam(sp.page);
 
   const [{ reports, total, totals, pages }, orgs, types] = await Promise.all([
     adminReports(period, filters, page),
@@ -60,36 +62,39 @@ async function Reports({ searchParams }: { searchParams: PageProps<"/admin/repor
           {Object.entries(periodQuery(period)).map(([k, v]) => (
             <input key={k} type="hidden" name={k} value={v} />
           ))}
-          <select name="org" defaultValue={filters.orgId ?? ""} aria-label={t.admin.filters.org} className={control}>
-            <option value="">
-              {t.admin.filters.org}: {t.admin.filters.all}
-            </option>
-            {orgs.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.business.name} — {o.name}
-              </option>
-            ))}
-          </select>
-          <select name="type" defaultValue={filters.type ?? ""} aria-label={t.admin.filters.type} className={control}>
-            <option value="">
-              {t.admin.filters.type}: {t.admin.filters.all}
-            </option>
-            {types.map((p) => (
-              <option key={p.code} value={p.code}>
-                {t.paymentTypes[p.code] ?? p.code}
-              </option>
-            ))}
-          </select>
-          <select name="flag" defaultValue={filters.flag ?? ""} aria-label={t.admin.filters.flag} className={control}>
-            <option value="">
-              {t.admin.filters.flag}: {t.admin.filters.all}
-            </option>
-            {ADMIN_FLAGS.map((f) => (
-              <option key={f} value={f}>
-                {t.admin.flags[f]}
-              </option>
-            ))}
-          </select>
+          <Dropdown
+            name="org"
+            size="sm"
+            ariaLabel={t.admin.filters.org}
+            defaultValue={filters.orgId ?? ""}
+            options={[
+              { value: "", label: `${t.admin.filters.org}: ${t.admin.filters.all}` },
+              ...orgs.map((o) => ({ value: o.id, label: `${o.business.name} — ${o.name}` })),
+            ]}
+            className="w-64"
+          />
+          <Dropdown
+            name="type"
+            size="sm"
+            ariaLabel={t.admin.filters.type}
+            defaultValue={filters.type ?? ""}
+            options={[
+              { value: "", label: `${t.admin.filters.type}: ${t.admin.filters.all}` },
+              ...types.map((p) => ({ value: p.code, label: t.paymentTypes[p.code] ?? p.code })),
+            ]}
+            className="w-44"
+          />
+          <Dropdown
+            name="flag"
+            size="sm"
+            ariaLabel={t.admin.filters.flag}
+            defaultValue={filters.flag ?? ""}
+            options={[
+              { value: "", label: `${t.admin.filters.flag}: ${t.admin.filters.all}` },
+              ...ADMIN_FLAGS.map((f) => ({ value: f, label: t.admin.flags[f] })),
+            ]}
+            className="w-48"
+          />
           <input name="q" defaultValue={filters.q ?? ""} placeholder={t.admin.filters.search} className={`${control} min-w-48 flex-1`} />
           <button type="submit" className="min-h-10 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground">
             {t.admin.filters.apply}
@@ -143,25 +148,7 @@ async function Reports({ searchParams }: { searchParams: PageProps<"/admin/repor
         </div>
       )}
 
-      {pages > 1 && (
-        <div className="flex items-center justify-center gap-3 text-sm">
-          {page > 1 ? (
-            <Link href={pageHref(page - 1)} className="rounded-xl border border-border px-3 py-1.5 hover:bg-surface-2">
-              {t.admin.prev}
-            </Link>
-          ) : (
-            <span className="px-3 py-1.5 opacity-30">{t.admin.prev}</span>
-          )}
-          <span className="text-muted">{t.admin.page(page, pages)}</span>
-          {page < pages ? (
-            <Link href={pageHref(page + 1)} className="rounded-xl border border-border px-3 py-1.5 hover:bg-surface-2">
-              {t.admin.next}
-            </Link>
-          ) : (
-            <span className="px-3 py-1.5 opacity-30">{t.admin.next}</span>
-          )}
-        </div>
-      )}
+      <Pager page={page} pages={pages} href={pageHref} />
     </>
   );
 }

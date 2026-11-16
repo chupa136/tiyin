@@ -118,11 +118,28 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["sear
       ))}
 
       {(stats.deleted > 0 || stats.duplicates > 0 || stats.late > 0) && (
-        <Link href={`/reports?${new URLSearchParams(pq)}`} className="flex flex-wrap gap-2">
-          {stats.duplicates > 0 && <Badge tone="warning">{t.stats.duplicatesNote(stats.duplicates)}</Badge>}
-          {stats.late > 0 && <Badge tone="warning">{t.stats.lateNote(stats.late)}</Badge>}
-          {stats.deleted > 0 && <Badge>{t.stats.deletedNote(stats.deleted)}</Badge>}
-        </Link>
+        // Нажатие — список именно этих отчётов (по всем точкам — только бейджи: список отчётов по одной точке)
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["duplicates", stats.duplicates, t.stats.duplicatesNote(stats.duplicates), "warning"],
+              ["late", stats.late, t.stats.lateNote(stats.late), "warning"],
+              ["deleted", stats.deleted, t.stats.deletedNote(stats.deleted), "muted"],
+            ] as const
+          )
+            .filter(([, n]) => n > 0)
+            .map(([flag, , text, tone]) =>
+              all ? (
+                <Badge key={flag} tone={tone}>
+                  {text}
+                </Badge>
+              ) : (
+                <Link key={flag} href={`/reports?${new URLSearchParams({ ...pq, flag })}`} className="transition active:scale-95">
+                  <Badge tone={tone}>{text} →</Badge>
+                </Link>
+              ),
+            )}
+        </div>
       )}
 
       <DaysSection days={stats.days} period={period} params={scope} />

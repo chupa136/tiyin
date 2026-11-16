@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Select } from "@/components/ui";
+import { Dropdown } from "@/components/dropdown";
 import { t } from "@/i18n";
 
 export function ReportFilters({
@@ -23,22 +23,21 @@ export function ReportFilters({
 
   return (
     <div className="grid grid-cols-2 gap-2">
-      <Select aria-label={t.report.filterMaster} value={params.master} onChange={(e) => go({ master: e.target.value })}>
-        <option value="">{t.report.filterMaster}: {t.common.all}</option>
-        {masters.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.name}
-          </option>
-        ))}
-      </Select>
-      <Select aria-label={t.report.filterType} value={params.type} onChange={(e) => go({ type: e.target.value })}>
-        <option value="">{t.report.filterType}: {t.common.all}</option>
-        {paymentTypes.map((p) => (
-          <option key={p} value={p}>
-            {t.paymentTypes[p] ?? p}
-          </option>
-        ))}
-      </Select>
+      <Dropdown
+        ariaLabel={t.report.filterMaster}
+        value={params.master}
+        onChange={(v) => go({ master: v })}
+        options={[{ value: "", label: `${t.report.filterMaster}: ${t.common.all}` }, ...masters.map((m) => ({ value: m.id, label: m.name }))]}
+      />
+      <Dropdown
+        ariaLabel={t.report.filterType}
+        value={params.type}
+        onChange={(v) => go({ type: v })}
+        options={[
+          { value: "", label: `${t.report.filterType}: ${t.common.all}` },
+          ...paymentTypes.map((p) => ({ value: p, label: t.paymentTypes[p] ?? p })),
+        ]}
+      />
     </div>
   );
 }

@@ -194,6 +194,9 @@ export const ru = {
     showMore: "Показать ещё",
     byDays: "По дням",
     byMonths: "По месяцам",
+    showingOnly: "Показаны только:",
+    showAll: "Показать все",
+    flags: { duplicates: "возможные дубли", late: "отправленные позже", deleted: "удалённые" } as Record<string, string>,
   },
   stats: {
     title: "Итоги",

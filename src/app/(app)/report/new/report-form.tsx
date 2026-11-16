@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { PhotoPicker } from "@/components/photo-picker";
-import { Button, ErrorText, Field, Input, Select, SuccessText } from "@/components/ui";
+import { Button, ErrorText, Field, Input, SuccessText } from "@/components/ui";
+import { Dropdown } from "@/components/dropdown";
 import { CurrencyPicker } from "@/components/currency-picker";
 import { COMMENT_MAX_LENGTH, CURRENCY_RE, DEFAULT_CURRENCY, type CurrencyCode } from "@/config/app";
 import { t } from "@/i18n";
@@ -156,14 +157,12 @@ export function ReportForm({
 
       {masters.length > 0 && (
         <Field label={t.report.master}>
-          <Select value={masterId} onChange={(e) => setMasterId(e.target.value)}>
-            <option value="">{t.report.forMyself}</option>
-            {masters.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </Select>
+          <Dropdown
+            ariaLabel={t.report.master}
+            value={masterId}
+            onChange={setMasterId}
+            options={[{ value: "", label: t.report.forMyself }, ...masters.map((m) => ({ value: m.id, label: m.name }))]}
+          />
         </Field>
       )}
 

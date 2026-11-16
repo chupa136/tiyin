@@ -5,6 +5,7 @@ import { t } from "@/i18n";
 import { adminUsers, requireAdmin } from "@/lib/admin";
 import { deleteUserAction, renameAction, setUserBlockedAction } from "../actions";
 import { ResetPasswordButton } from "../admin-forms";
+import { Pager, pageFromParam } from "../pager";
 
 export default function AdminUsersPage({ searchParams }: PageProps<"/admin/users">) {
   return (
@@ -21,7 +22,8 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/users">
   const admin = await requireAdmin();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.slice(0, 50) : "";
-  const users = await adminUsers(q);
+  const page = pageFromParam(sp.page);
+  const { users, total, pages } = await adminUsers(q, page);
 
   return (
     <>
@@ -36,7 +38,7 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/users">
           {t.admin.filters.apply}
         </button>
       </form>
-      <p className="text-sm text-muted">{t.admin.found(users.length)}</p>
+      <p className="text-sm text-muted">{t.admin.found(total)}</p>
 
       {users.length === 0 ? (
         <Card className="text-center text-muted">—</Card>
@@ -114,6 +116,7 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/users">
           </table>
         </div>
       )}
+      <Pager page={page} pages={pages} href={(n) => `/admin/users?${new URLSearchParams({ ...(q ? { q } : {}), page: String(n) })}`} />
     </>
   );
 }

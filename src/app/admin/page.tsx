@@ -17,12 +17,15 @@ import {
   setOrgBlockedAction,
   setUserBlockedAction,
 } from "./actions";
-import { AddOrgForm, CreateBusinessForm, ResetPasswordButton, ResetPasswordForm, RoleSelect } from "./admin-forms";
+import { AddOrgForm, AdminHeaderActions, ResetPasswordButton, RoleSelect } from "./admin-forms";
 
 export default function AdminPage() {
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight">{t.admin.nav.overview}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight">{t.admin.nav.overview}</h1>
+        <AdminHeaderActions />
+      </div>
       <Suspense fallback={<Skeleton lines={6} />}>
         <Overview />
       </Suspense>
@@ -64,19 +67,13 @@ async function Overview() {
         <Tile label={t.admin.kpi.users} value={`${kpi.users}${kpi.blockedUsers ? ` / ${kpi.blockedUsers}🔒` : ""}`} />
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[1fr_22rem]">
-        <section className="flex min-w-0 flex-col gap-3">
+      <section className="flex min-w-0 flex-col gap-3">
           <h2 className="text-lg font-semibold">{t.admin.tree}</h2>
           {tree.length === 0 && <Card className="text-center text-muted">{t.admin.noBusinesses}</Card>}
           {tree.map((b) => (
             <BusinessCard key={b.id} b={b} adminId={admin.id} />
           ))}
-        </section>
-        <aside className="flex flex-col gap-3 xl:sticky xl:top-8">
-          <CreateBusinessForm />
-          <ResetPasswordForm />
-        </aside>
-      </div>
+      </section>
     </>
   );
 }

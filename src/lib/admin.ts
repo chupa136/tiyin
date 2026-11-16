@@ -239,14 +239,16 @@ export function allOrgs() {
 
 // ---------- Пользователи ----------
 
-export async function adminUsers(q: string) {
+export async function adminUsers(q: string, page = 1) {
   const query = q.trim();
-  const users = await db.user.findMany({
-    where: query
-      ? { OR: [{ name: { contains: query, mode: "insensitive" } }, { login: { contains: query.toLowerCase() } }] }
-      : {},
+  const where: Prisma.UserWhereInput = query
+    ? { OR: [{ name: { contains: query, mode: "insensitive" } }, { login: { contains: query.toLowerCase() } }] }
+    : {};
+  const [total, users] = await Promise.all([db.user.count({ where }), db.user.findMany({
+    where,
     orderBy: [{ isAdmin: "desc" }, { name: "asc" }],
-    take: 300,
+    skip: (page - 1) * ADMIN_PAGE,
+    take: ADMIN_PAGE,
     select: {
       id: true,
       name: true,
@@ -261,7 +263,7 @@ export async function adminUsers(q: string) {
         select: { role: true, active: true, organization: { select: { name: true, archivedAt: true } } },
       },
     },
-  });
+  })]);
 
   // «Есть ли отчёты» одним запросом через индексы. Связь с take:1 на миллионах строк — десятки секунд.
   const ids = users.map((u) => u.id);
@@ -273,15 +275,24 @@ export async function adminUsers(q: string) {
             OR EXISTS (SELECT 1 FROM "Report" r WHERE r."createdById" = u.id))`
     : [];
   const withReports = new Set(rows.map((r) => r.id));
-  return users.map((u) => ({ ...u, hasReports: withReports.has(u.id) }));
+  return {
+    total,
+    pages: Math.max(1, Math.ceil(total / ADMIN_PAGE)),
+    users: users.map((u) => ({ ...u, hasReports: withReports.has(u.id) })),
+  };
 }
 
 // ---------- Журнал ----------
 
-export function adminLogList(limit = 300) {
-  return db.adminLog.findMany({
-    orderBy: { createdAt: "desc" },
-    take: limit,
-    select: { id: true, action: true, targetType: true, summary: true, createdAt: true, admin: { select: { name: true } } },
-  });
+export async function adminLogList(page = 1) {
+  const [total, rows] = await Promise.all([
+    db.adminLog.count(),
+    db.adminLog.findMany({
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * ADMIN_PAGE,
+      take: ADMIN_PAGE,
+      select: { id: true, action: true, targetType: true, summary: true, createdAt: true, admin: { select: { name: true } } },
+    }),
+  ]);
+  return { rows, pages: Math.max(1, Math.ceil(total / ADMIN_PAGE)) };
 }

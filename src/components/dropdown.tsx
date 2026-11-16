@@ -1,0 +1,113 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { Icon } from "@/components/icons";
+
+export type DropdownOption = { value: string; label: string };
+
+/**
+ * Выпадающий список в стиле приложения вместо системного <select>
+ * (системный в тёмной теме Windows — белые квадраты, а скругление обрезает подсветку).
+ * Управляемый (value + onChange) или для обычной формы (defaultValue + name → скрытое поле).
+ */
+export function Dropdown({
+  options,
+  value,
+  defaultValue,
+  onChange,
+  name,
+  ariaLabel,
+  disabled = false,
+  size = "md",
+  className = "",
+}: {
+  options: DropdownOption[];
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  name?: string;
+  ariaLabel: string;
+  disabled?: boolean;
+  size?: "sm" | "md";
+  className?: string;
+}) {
+  const [inner, setInner] = useState(defaultValue ?? options[0]?.value ?? "");
+  const current = value ?? inner;
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const label = options.find((o) => o.value === current)?.label ?? "";
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  function pick(v: string) {
+    setOpen(false);
+    if (value === undefined) setInner(v);
+    if (v !== current) onChange?.(v);
+  }
+
+  const box =
+    size === "sm"
+      ? "min-h-9 rounded-xl px-3 text-sm"
+      : "min-h-12 rounded-2xl px-4 text-base";
+
+  return (
+    <div ref={ref} className={`relative ${className}`}>
+      <button
+        type="button"
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((v) => !v)}
+        className={`flex w-full items-center justify-between gap-2 border border-border bg-surface text-left transition hover:border-accent/50 disabled:opacity-50 ${box} ${
+          open ? "border-accent ring-4 ring-accent/15" : ""
+        }`}
+      >
+        <span className="truncate">{label}</span>
+        <Icon name="chevronDown" className={`size-4 shrink-0 text-accent transition ${open ? "rotate-180" : ""}`} strokeWidth={2.4} />
+      </button>
+      {name && <input type="hidden" name={name} value={current} />}
+
+      {open && (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={ariaLabel}
+          className="absolute left-0 right-0 top-[calc(100%+0.375rem)] z-30 max-h-72 min-w-48 overflow-auto rounded-2xl border border-border bg-surface p-1.5 shadow-xl"
+        >
+          {options.map((o) => {
+            const active = o.value === current;
+            return (
+              <li key={o.value} role="option" aria-selected={active}>
+                <button
+                  type="button"
+                  onClick={() => pick(o.value)}
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm transition ${
+                    active ? "bg-accent/10 font-medium text-accent" : "hover:bg-surface-2"
+                  }`}
+                >
+                  <span>{o.label}</span>
+                  {active && <Icon name="check" className="size-4 shrink-0" strokeWidth={2.4} />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

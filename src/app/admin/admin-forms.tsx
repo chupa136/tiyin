@@ -1,7 +1,8 @@
 "use client";
 
 import type { Role } from "@prisma/client";
-import { useActionState, useState, useTransition, type ReactNode } from "react";
+import { useActionState, useState, useTransition } from "react";
+import { Dropdown } from "@/components/dropdown";
 import { LazyDialog } from "@/components/lazy-dialog";
 import { Button, ErrorText, Field, Input, SuccessText } from "@/components/ui";
 import { t } from "@/i18n";
@@ -18,26 +19,11 @@ import {
 
 const loginInput = { autoCapitalize: "none", autoCorrect: "off", spellCheck: false } as const;
 
-/** Сворачиваемая карточка-форма. */
-function Panel({ title, hint, children, open = false }: { title: string; hint?: string; children: ReactNode; open?: boolean }) {
-  return (
-    <details open={open} className="group rounded-3xl border border-border bg-surface shadow-card">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 font-semibold">
-        {title}
-        <span className="text-xl text-accent transition group-open:rotate-45">+</span>
-      </summary>
-      <div className="flex flex-col gap-3 px-4 pb-4">
-        {hint && <p className="text-sm text-muted">{hint}</p>}
-        {children}
-      </div>
-    </details>
-  );
-}
-
 export function CreateBusinessForm() {
   const [state, action, pending] = useActionState<CreateBusinessState, FormData>(createBusinessAction, {});
   return (
-    <Panel title={t.admin.newBusiness} hint={t.admin.newBusinessHint}>
+    <>
+      <p className="text-sm text-muted">{t.admin.newBusinessHint}</p>
       <form action={action} className="flex flex-col gap-3">
         <Field label={t.admin.businessName}>
           <Input name="businessName" required />
@@ -62,7 +48,7 @@ export function CreateBusinessForm() {
           {pending ? t.common.loading : t.admin.createBusiness}
         </Button>
       </form>
-    </Panel>
+    </>
   );
 }
 
@@ -85,7 +71,8 @@ export function AddOrgForm({ businessId }: { businessId: string }) {
 export function ResetPasswordForm() {
   const [state, action, pending] = useActionState<AdminState, FormData>(adminResetPasswordAction, {});
   return (
-    <Panel title={t.admin.resetTitle} hint={t.admin.resetHint}>
+    <>
+      <p className="text-sm text-muted">{t.admin.resetHint}</p>
       <form action={action} className="flex flex-col gap-3">
         <Field label={t.admin.userLogin}>
           <Input name="login" required {...loginInput} />
@@ -101,7 +88,7 @@ export function ResetPasswordForm() {
           {pending ? t.common.loading : t.team.resetPassword}
         </Button>
       </form>
-    </Panel>
+    </>
   );
 }
 
@@ -163,22 +150,51 @@ export function RoleSelect({ membershipId, role }: { membershipId: string; role:
   if (role === "OWNER") return <span className="text-xs font-medium text-accent">{t.roles.OWNER}</span>;
   return (
     <span className="flex flex-col">
-      <select
+      <Dropdown
+        size="sm"
         value={role}
         disabled={pending}
-        aria-label={t.team.role}
-        onChange={(e) =>
+        ariaLabel={t.team.role}
+        onChange={(v) =>
           start(async () => {
-            const r = await setRoleAction(membershipId, e.target.value as Role);
+            const r = await setRoleAction(membershipId, v as Role);
             setError(r.error);
           })
         }
-        className="rounded-lg border border-border bg-surface px-2 py-1 text-xs"
-      >
-        <option value="MANAGER">{t.roles.MANAGER}</option>
-        <option value="MASTER">{t.roles.MASTER}</option>
-      </select>
+        options={[
+          { value: "MANAGER", label: t.roles.MANAGER },
+          { value: "MASTER", label: t.roles.MASTER },
+        ]}
+        className="w-40"
+      />
       {error && <span className="text-xs text-danger">{error}</span>}
     </span>
+  );
+}
+
+/** Кнопки в шапке обзора: формы открываются в окне, а не занимают место на странице. */
+export function AdminHeaderActions() {
+  const [open, setOpen] = useState<"business" | "reset" | null>(null);
+  const btn = "rounded-2xl px-4 py-2 text-sm font-semibold transition active:scale-95";
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button type="button" onClick={() => setOpen("business")} className={`${btn} bg-accent text-accent-foreground`}>
+        + {t.admin.newBusiness}
+      </button>
+      <button type="button" onClick={() => setOpen("reset")} className={`${btn} border border-border bg-surface hover:bg-surface-2`}>
+        {t.admin.resetTitle}
+      </button>
+      <LazyDialog open={open !== null} onClose={() => setOpen(null)}>
+        <div className="flex flex-col gap-3 p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">{open === "business" ? t.admin.newBusiness : t.admin.resetTitle}</h2>
+            <button type="button" onClick={() => setOpen(null)} aria-label={t.common.cancel} className="text-2xl leading-none text-muted">
+              ×
+            </button>
+          </div>
+          {open === "business" ? <CreateBusinessForm /> : <ResetPasswordForm />}
+        </div>
+      </LazyDialog>
+    </div>
   );
 }

@@ -61,7 +61,16 @@ export function listMyReports(userId: string, period: Period, limit = REPORTS_PA
   return listReports({ masterId: userId, ...periodWhere(period) }, limit);
 }
 
-export type OrgReportFilters = { masterId?: string; paymentType?: string };
+/** Отметки из «Итогов»: показать только дубли / отправленные позже / удалённые. */
+export const REPORT_FLAGS = ["duplicates", "late", "deleted"] as const;
+export type ReportFlag = (typeof REPORT_FLAGS)[number];
+export type OrgReportFilters = { masterId?: string; paymentType?: string; flag?: ReportFlag };
+
+const FLAG_WHERE: Record<ReportFlag, Prisma.ReportWhereInput> = {
+  duplicates: { duplicateOfId: { not: null }, duplicateDismissed: false, deletedAt: null },
+  late: { isLate: true, deletedAt: null },
+  deleted: { deletedAt: { not: null } },
+};
 
 function orgWhere(organizationId: string, period: Period, filters: OrgReportFilters): Prisma.ReportWhereInput {
   return {
@@ -69,6 +78,7 @@ function orgWhere(organizationId: string, period: Period, filters: OrgReportFilt
     ...periodWhere(period),
     ...(filters.masterId ? { masterId: filters.masterId } : {}),
     ...(filters.paymentType ? { paymentTypeCode: filters.paymentType } : {}),
+    ...(filters.flag ? FLAG_WHERE[filters.flag] : {}),
   };
 }
 

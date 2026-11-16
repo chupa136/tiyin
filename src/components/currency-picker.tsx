@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Input, Select } from "@/components/ui";
+import { Dropdown } from "@/components/dropdown";
+import { Input } from "@/components/ui";
 import { COMMON_CURRENCIES } from "@/config/app";
 import { currencyLabel, t } from "@/i18n";
 
@@ -28,27 +29,20 @@ export function CurrencyPicker({
 
   return (
     <div className="flex flex-col gap-2">
-      <Select
-        aria-label={t.report.currency}
+      <Dropdown
+        ariaLabel={t.report.currency}
         value={custom ? OTHER : value}
-        onChange={(e) => {
-          if (e.target.value === OTHER) {
+        onChange={(v) => {
+          if (v === OTHER) {
             setCustom(true);
             onChange("");
           } else {
             setCustom(false);
-            onChange(e.target.value);
+            onChange(v);
           }
         }}
-        className="text-lg font-medium"
-      >
-        {options.map((c) => (
-          <option key={c} value={c}>
-            {currencyLabel(c)}
-          </option>
-        ))}
-        <option value={OTHER}>{t.currency.other}</option>
-      </Select>
+        options={[...options.map((c) => ({ value: c, label: currencyLabel(c) })), { value: OTHER, label: t.currency.other }]}
+      />
       {custom && (
         <Input
           value={value}

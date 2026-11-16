@@ -2,7 +2,8 @@
 
 import type { Role } from "@prisma/client";
 import { useActionState, useState, useTransition } from "react";
-import { Button, Card, ErrorText, Field, Input, Select, SuccessText } from "@/components/ui";
+import { Dropdown } from "@/components/dropdown";
+import { Button, Card, ErrorText, Field, Input, SuccessText } from "@/components/ui";
 import { t } from "@/i18n";
 import {
   cancelInviteAction,
@@ -38,13 +39,12 @@ export function Credentials({ login, password }: { login?: string; password: str
 function RoleSelect({ roles }: { roles: Role[] }) {
   return (
     <Field label={t.team.role}>
-      <Select name="role" defaultValue={roles.includes("MASTER") ? "MASTER" : roles[0]}>
-        {roles.map((r) => (
-          <option key={r} value={r}>
-            {t.roles[r]}
-          </option>
-        ))}
-      </Select>
+      <Dropdown
+        name="role"
+        ariaLabel={t.team.role}
+        defaultValue={roles.includes("MASTER") ? "MASTER" : roles[0]}
+        options={roles.map((r) => ({ value: r, label: t.roles[r] }))}
+      />
     </Field>
   );
 }

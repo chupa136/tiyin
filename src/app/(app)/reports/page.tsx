@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { PendingReports } from "@/components/outbox";
@@ -11,6 +12,7 @@ import { periodFromParams, periodQuery } from "@/lib/period";
 import { isManagerial } from "@/lib/permissions";
 import {
   REPORTS_PAGE,
+  REPORT_FLAGS,
   limitFromParam,
   listMyReports,
   listOrgReports,
@@ -60,22 +62,34 @@ async function Reports({ searchParams }: { searchParams: PageProps<"/reports">["
 
   const master = typeof sp.master === "string" ? sp.master : "";
   const type = typeof sp.type === "string" ? sp.type : "";
-  const filters = { masterId: master || undefined, paymentType: type || undefined };
+  const flag = REPORT_FLAGS.find((f) => f === sp.flag);
+  const filters = { masterId: master || undefined, paymentType: type || undefined, flag };
   const [{ reports, hasMore }, totals, members, paymentTypes] = await Promise.all([
     listOrgReports(current.organizationId, period, filters, limit),
     orgDayTotals(current.organizationId, period, filters),
     orgMembers(current.organizationId, true),
     db.paymentType.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
-  const filterParams = Object.fromEntries(Object.entries({ master, type }).filter(([, v]) => v));
+  const filterParams = Object.fromEntries(Object.entries({ master, type, flag: flag ?? "" }).filter(([, v]) => v));
+  const withoutFlag = Object.fromEntries(Object.entries({ master, type }).filter(([, v]) => v));
 
   return (
     <>
       <PageTitle>{t.nav.reports}</PageTitle>
       <PendingReports userId={user.id} showMaster />
       <PeriodBar period={period} path="/reports" params={filterParams} />
+      {flag && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-warning/10 px-3 py-2 text-sm">
+          <span>
+            {t.period.showingOnly} <b>{t.period.flags[flag]}</b>
+          </span>
+          <Link href={`/reports?${new URLSearchParams({ ...withoutFlag, ...periodQuery(period) })}`} className="font-semibold text-accent">
+            {t.period.showAll} ×
+          </Link>
+        </div>
+      )}
       <ReportFilters
-        params={{ ...periodQuery(period), master, type }}
+        params={{ ...periodQuery(period), ...(flag ? { flag } : {}), master, type }}
         masters={members.map((m) => ({ id: m.user.id, name: m.user.name }))}
         paymentTypes={paymentTypes.map((p) => p.code)}
       />
