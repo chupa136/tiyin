@@ -43,3 +43,7 @@ next-env.d.ts
 
 # uploaded photos
 /storage
+
+# локальные бинарники (cloudflared), не коммитим
+/tools/
+/backups/
