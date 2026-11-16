@@ -1,10 +1,9 @@
 // Общие блоки для отчётов и итогов (серверные, без хуков).
 import Link from "next/link";
-import type { Currency } from "@prisma/client";
 import { Badge, Card } from "@/components/ui";
 import { t } from "@/i18n";
 import { addDays, formatDay, formatTime, todayInBishkek, type DayString } from "@/lib/dates";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, sortCurrencies } from "@/lib/money";
 import type { ReportListItem } from "@/lib/queries";
 import type { Totals } from "@/lib/report-rules";
 
@@ -38,11 +37,9 @@ export function DayNav({ day, path, params = {} }: { day: DayString; path: strin
   );
 }
 
-const CURRENCY_ORDER: Currency[] = ["KGS", "USD"];
-
 /** Строки «QR 1 300 · Нал. 300 · Всего 1 600 сом» по каждой валюте. */
 export function TotalsLines({ totals, compact = false }: { totals: Totals; compact?: boolean }) {
-  const present = CURRENCY_ORDER.filter((c) => totals.currencies[c]);
+  const present = sortCurrencies(Object.keys(totals.currencies));
   if (present.length === 0) return <span className="text-sm text-muted">{formatMoney(0, "KGS")}</span>;
 
   return (

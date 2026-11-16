@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { PhotoPicker } from "@/components/photo-picker";
 import { Button, ErrorText, Field, Input, Select, SuccessText } from "@/components/ui";
-import { COMMENT_MAX_LENGTH, CURRENCIES, type CurrencyCode } from "@/config/app";
+import { CurrencyPicker } from "@/components/currency-picker";
+import { COMMENT_MAX_LENGTH, CURRENCY_RE, DEFAULT_CURRENCY, type CurrencyCode } from "@/config/app";
 import { t } from "@/i18n";
 import { uploadPhoto } from "@/lib/image";
 import { formatMoney, parseAmount } from "@/lib/money";
@@ -16,7 +17,10 @@ export type ReportFormProps = {
   showOrgName: boolean;
   paymentTypes: string[];
   masters: { id: string; name: string }[];
-  largeAmount: Record<CurrencyCode, number>;
+  /** Порог «крупной суммы» по валютам; для остальных валют подтверждения нет. */
+  largeAmount: Partial<Record<CurrencyCode, number>>;
+  /** Валюты, уже встречавшиеся в точке. */
+  usedCurrencies: string[];
 };
 
 /** Кнопки-переключатели: крупные, чтобы попадать пальцем. */
@@ -51,10 +55,18 @@ function Segmented<T extends string>({
   );
 }
 
-export function ReportForm({ organizationId, orgName, showOrgName, paymentTypes, masters, largeAmount }: ReportFormProps) {
+export function ReportForm({
+  organizationId,
+  orgName,
+  showOrgName,
+  paymentTypes,
+  masters,
+  largeAmount,
+  usedCurrencies,
+}: ReportFormProps) {
   const router = useRouter();
   const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState<CurrencyCode>("KGS");
+  const [currency, setCurrency] = useState<CurrencyCode>(DEFAULT_CURRENCY);
   const [paymentType, setPaymentType] = useState(paymentTypes[0] ?? "QR");
   const [comment, setComment] = useState("");
   const [masterId, setMasterId] = useState("");
@@ -72,7 +84,9 @@ export function ReportForm({ organizationId, orgName, showOrgName, paymentTypes,
 
     const minor = parseAmount(amount);
     if (minor === null) return setError(t.report.invalidAmount);
-    if (minor > largeAmount[currency] && !window.confirm(t.report.confirmLarge(formatMoney(minor, currency)))) return;
+    if (!CURRENCY_RE.test(currency)) return setError(t.currency.invalid);
+    const large = largeAmount[currency];
+    if (large !== undefined && minor > large && !window.confirm(t.report.confirmLarge(formatMoney(minor, currency)))) return;
     if (paymentType === "QR" && !photo && !window.confirm(t.photo.noPhotoConfirm)) return;
 
     const id = crypto.randomUUID();
@@ -147,12 +161,9 @@ export function ReportForm({ organizationId, orgName, showOrgName, paymentTypes,
         />
       </Field>
 
-      <Segmented
-        label={t.report.currency}
-        value={currency}
-        onChange={setCurrency}
-        options={CURRENCIES.map((c) => ({ value: c, label: t.currencies[c] }))}
-      />
+      <Field label={t.report.currency}>
+        <CurrencyPicker value={currency} onChange={setCurrency} extra={usedCurrencies} />
+      </Field>
 
       <Segmented
         label={t.report.paymentType}

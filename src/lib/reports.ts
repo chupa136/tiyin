@@ -1,7 +1,7 @@
 import "server-only";
-import type { Currency, Prisma, Role } from "@prisma/client";
+import type { Prisma, Role } from "@prisma/client";
 import { z } from "zod";
-import { COMMENT_MAX_LENGTH, CURRENCIES, DUPLICATE_WINDOW_MINUTES, MAX_AMOUNT_MINOR } from "@/config/app";
+import { COMMENT_MAX_LENGTH, CURRENCY_RE, DUPLICATE_WINDOW_MINUTES, MAX_AMOUNT_MINOR } from "@/config/app";
 import { businessDayOf, dayToDbDate, dbDateToDay, todayInBishkek } from "@/lib/dates";
 import { db } from "@/lib/db";
 import {
@@ -49,7 +49,7 @@ export const createReportSchema = z.object({
   organizationId: z.string().min(1),
   masterId: z.string().min(1).optional(),
   amount: z.number().int().positive().max(MAX_AMOUNT_MINOR),
-  currency: z.enum(CURRENCIES),
+  currency: z.string().regex(CURRENCY_RE),
   paymentType: z.string().min(1),
   comment: optionalComment,
   deviceCreatedAt: z.iso.datetime({ offset: true }),
@@ -150,7 +150,7 @@ export async function getEditPermissions(actor: Actor, id: string) {
 
 export const updateReportSchema = z.object({
   amount: z.number().int().positive().max(MAX_AMOUNT_MINOR),
-  currency: z.enum(CURRENCIES),
+  currency: z.string().regex(CURRENCY_RE),
   paymentType: z.string().min(1),
   comment: optionalComment,
 });
@@ -181,7 +181,7 @@ export async function updateReport(actor: Actor, id: string, patch: z.infer<type
 
   const same =
     report.amount === patch.amount &&
-    report.currency === (patch.currency as Currency) &&
+    report.currency === patch.currency &&
     report.paymentTypeCode === patch.paymentType &&
     report.comment === patch.comment;
   if (same) return;

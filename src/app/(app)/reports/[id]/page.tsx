@@ -1,16 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import type { Currency } from "@prisma/client";
 import { ReportBadges } from "@/components/reports";
 import { Card, PageTitle, Skeleton } from "@/components/ui";
-import { t } from "@/i18n";
+import { currencyName, t } from "@/i18n";
 import { dbDateToDay, formatDateTime } from "@/lib/dates";
 import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
 import { amountToInput, formatMoney } from "@/lib/money";
 import { canViewReport } from "@/lib/permissions";
-import { reportListSelect } from "@/lib/queries";
+import { reportListSelect, usedCurrencies } from "@/lib/queries";
 import { changedFields, snapshotOf, type ReportSnapshot } from "@/lib/report-rules";
 import { canAttachPhotoTo, getEditPermissions } from "@/lib/reports";
 import { DeleteButton, DismissDuplicateButton, EditReportForm, PhotoUpload, RestoreButton } from "./report-actions";
@@ -52,10 +51,11 @@ async function Report({ params }: { params: PageProps<"/reports/[id]">["params"]
   };
   if (!canViewReport(actor, access)) notFound();
 
-  const [perms, canAttach, paymentTypes] = await Promise.all([
+  const [perms, canAttach, paymentTypes, currencies] = await Promise.all([
     getEditPermissions(actor, id),
     canAttachPhotoTo(actor, id),
     db.paymentType.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
+    usedCurrencies(report.organizationId),
   ]);
   const hasPhoto = !!report.photoPath && !report.photoDeletedAt;
   // ?v= меняется при замене фото — браузер не покажет старое из кэша
@@ -106,6 +106,7 @@ async function Report({ params }: { params: PageProps<"/reports/[id]">["params"]
             paymentType={report.paymentTypeCode}
             comment={report.comment ?? ""}
             paymentTypes={paymentTypes.map((p) => p.code)}
+            usedCurrencies={currencies}
           />
           <DeleteButton id={id} />
         </Card>
@@ -138,9 +139,9 @@ function History({ revisions, current }: { revisions: Revision[]; current: Repor
   const fmt = (s: ReportSnapshot, field: keyof ReportSnapshot): string => {
     switch (field) {
       case "amount":
-        return formatMoney(s.amount, s.currency as Currency);
+        return formatMoney(s.amount, s.currency);
       case "currency":
-        return t.currencies[s.currency];
+        return currencyName(s.currency);
       case "paymentTypeCode":
         return t.paymentTypes[s.paymentTypeCode] ?? s.paymentTypeCode;
       case "comment":

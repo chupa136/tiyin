@@ -2,6 +2,7 @@
 
 import { Prisma } from "@prisma/client";
 import { refresh } from "next/cache";
+import { CURRENCY_RE } from "@/config/app";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { parseAmount } from "@/lib/money";
@@ -29,6 +30,7 @@ export async function updateReportAction(id: string, _prev: EditState, formData:
   const { actor } = await getContext();
   const amount = parseAmount(String(formData.get("amount") ?? ""));
   if (amount === null) return { error: t.report.invalidAmount };
+  if (!CURRENCY_RE.test(String(formData.get("currency") ?? ""))) return { error: t.currency.invalid };
 
   const parsed = updateReportSchema.safeParse({
     amount,

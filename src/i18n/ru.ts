@@ -37,6 +37,18 @@ export const ru = {
   currencies: {
     KGS: "Сом",
     USD: "Доллар",
+    EUR: "Евро",
+    RUB: "Рубль",
+    KZT: "Тенге",
+    CNY: "Юань",
+    UZS: "Сум",
+    TRY: "Лира",
+  } as Record<string, string>,
+  currency: {
+    other: "Другая…",
+    codePlaceholder: "Код, напр. GEL",
+    codeHint: "Код валюты — 3 латинские буквы",
+    invalid: "Введите код валюты из 3 латинских букв, например GEL",
   },
   nav: {
     newReport: "Новый",

@@ -1,5 +1,4 @@
 // Чистые правила отчётов (TZ 3.2). Без БД — покрыты тестами.
-import type { Currency } from "@prisma/client";
 import { FUTURE_TOLERANCE_MINUTES, LATE_THRESHOLD_HOURS } from "@/config/app";
 
 /** Время устройства в будущем (> допуска) заменяем временем сервера. */
@@ -15,7 +14,7 @@ export function isLateReport(device: Date, received: Date): boolean {
 /** Что сохраняем в истории перед изменением. */
 export type ReportSnapshot = {
   amount: number;
-  currency: Currency;
+  currency: string;
   paymentTypeCode: string;
   comment: string | null;
   masterId: string;
@@ -24,7 +23,7 @@ export type ReportSnapshot = {
 
 export function snapshotOf(r: {
   amount: number;
-  currency: Currency;
+  currency: string;
   paymentTypeCode: string;
   comment: string | null;
   masterId: string;
@@ -47,10 +46,10 @@ export function changedFields(a: ReportSnapshot, b: ReportSnapshot): (keyof Repo
 
 /** Итоги: по каждому мастеру и общий, отдельно по валютам и типам оплаты (TZ 7, этап 6). */
 export type MoneyByType = { byType: Record<string, number>; total: number };
-export type Totals = { count: number; currencies: Partial<Record<Currency, MoneyByType>> };
+export type Totals = { count: number; currencies: Record<string, MoneyByType> };
 export type TotalsRow = Totals & { key: string; label: string };
 
-type Item = { key: string; label: string; amount: number; currency: Currency; paymentTypeCode: string };
+type Item = { key: string; label: string; amount: number; currency: string; paymentTypeCode: string };
 
 function emptyTotals(): Totals {
   return { count: 0, currencies: {} };

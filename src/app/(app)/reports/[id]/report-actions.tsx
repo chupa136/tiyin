@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { PhotoPicker } from "@/components/photo-picker";
 import { Button, ErrorText, Field, Input, Select, SuccessText } from "@/components/ui";
-import { COMMENT_MAX_LENGTH, CURRENCIES, type CurrencyCode } from "@/config/app";
+import { CurrencyPicker } from "@/components/currency-picker";
+import { COMMENT_MAX_LENGTH, type CurrencyCode } from "@/config/app";
 import { t } from "@/i18n";
 import { uploadPhoto } from "@/lib/image";
 import {
@@ -22,6 +23,7 @@ export function EditReportForm({
   paymentType,
   comment,
   paymentTypes,
+  usedCurrencies,
 }: {
   id: string;
   amount: string;
@@ -29,24 +31,20 @@ export function EditReportForm({
   paymentType: string;
   comment: string;
   paymentTypes: string[];
+  usedCurrencies: string[];
 }) {
   const [state, action, pending] = useActionState<EditState, FormData>(updateReportAction.bind(null, id), {});
+  const [currencyValue, setCurrencyValue] = useState<CurrencyCode>(currency);
 
   return (
     <form action={action} className="flex flex-col gap-3">
       <Field label={t.report.amount}>
         <Input name="amount" defaultValue={amount} inputMode="decimal" className="tabular text-lg" required />
       </Field>
-      <div className="grid grid-cols-2 gap-2">
-        <Field label={t.report.currency}>
-          <Select name="currency" defaultValue={currency}>
-            {CURRENCIES.map((c) => (
-              <option key={c} value={c}>
-                {t.currencies[c]}
-              </option>
-            ))}
-          </Select>
-        </Field>
+      <Field label={t.report.currency}>
+        <CurrencyPicker name="currency" value={currencyValue} onChange={setCurrencyValue} extra={usedCurrencies} />
+      </Field>
+      <div>
         <Field label={t.report.paymentType}>
           <Select name="paymentType" defaultValue={paymentType}>
             {paymentTypes.map((p) => (

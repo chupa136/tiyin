@@ -35,5 +35,12 @@ export const PHOTO_TARGET_BYTES = 300 * 1024;
 /** Сервер не примет файл больше этого (защита от несжатых загрузок). */
 export const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 
-export const CURRENCIES = ["KGS", "USD"] as const;
-export type CurrencyCode = (typeof CURRENCIES)[number];
+/**
+ * Валюта — код ISO 4217 из 3 латинских букв. Не свободный текст: иначе «доллар», «USD» и «долл.»
+ * посчитались бы как три разные валюты и итоги развалились бы.
+ */
+export type CurrencyCode = string;
+export const DEFAULT_CURRENCY = "KGS";
+export const CURRENCY_RE = /^[A-Z]{3}$/;
+/** Показываются в списке выбора; остальные — через «Другая…». */
+export const COMMON_CURRENCIES = ["KGS", "USD", "EUR", "RUB", "KZT", "CNY", "UZS", "TRY"];

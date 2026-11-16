@@ -15,11 +15,6 @@ enum Role {
   MASTER
 }
 
-enum Currency {
-  KGS
-  USD
-}
-
 enum InvitationStatus {
   PENDING
   ACCEPTED
@@ -145,7 +140,8 @@ model Report {
   createdBy          User         @relation("ReportCreatedBy", fields: [createdById], references: [id])
   /// В минимальных единицах: тыйыны / центы
   amount             Int
-  currency           Currency
+  /// Код валюты ISO 4217: KGS, USD, KZT… (не enum — валюту можно ввести свою)
+  currency           String
   paymentTypeCode    String
   paymentType        PaymentType  @relation(fields: [paymentTypeCode], references: [code])
   comment            String?

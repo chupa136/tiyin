@@ -1,5 +1,6 @@
 // Деньги храним целыми числами в минимальных единицах (тыйын, цент). См. TZ 5, 10.2.
-import { MAX_AMOUNT_MINOR, type CurrencyCode } from "@/config/app";
+// Все валюты считаем с 2 знаками после запятой.
+import { DEFAULT_CURRENCY, MAX_AMOUNT_MINOR, type CurrencyCode } from "@/config/app";
 
 const NBSP = " ";
 
@@ -28,13 +29,32 @@ export function formatAmount(minor: number): string {
   return sign + (frac ? `${whole},${String(frac).padStart(2, "0")}` : whole);
 }
 
-/** 150000 KGS → «1 500 сом», 2050 USD → «$20,50». */
+/** Знак перед числом ($20) или после (1 500 сом). Неизвестная валюта — код после числа. */
+const SYMBOLS: Record<string, { symbol: string; before?: boolean }> = {
+  KGS: { symbol: "сом" },
+  USD: { symbol: "$", before: true },
+  EUR: { symbol: "€", before: true },
+  RUB: { symbol: "₽" },
+  KZT: { symbol: "₸" },
+  CNY: { symbol: "¥", before: true },
+  UZS: { symbol: "сум" },
+  TRY: { symbol: "₺" },
+};
+
+/** 150000 KGS → «1 500 сом», 2050 USD → «$20,50», 100000 GEL → «1 000 GEL». */
 export function formatMoney(minor: number, currency: CurrencyCode): string {
-  if (currency === "USD") {
+  const s = SYMBOLS[currency] ?? { symbol: currency };
+  if (s.before) {
     const sign = minor < 0 ? "-" : "";
-    return `${sign}$${formatAmount(Math.abs(minor))}`;
+    return `${sign}${s.symbol}${formatAmount(Math.abs(minor))}`;
   }
-  return `${formatAmount(minor)}${NBSP}сом`;
+  return `${formatAmount(minor)}${NBSP}${s.symbol}`;
+}
+
+/** Порядок валют в итогах: сом, доллар, потом остальные по алфавиту. */
+export function sortCurrencies(codes: CurrencyCode[]): CurrencyCode[] {
+  const rank = (c: string) => (c === DEFAULT_CURRENCY ? 0 : c === "USD" ? 1 : 2);
+  return [...codes].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 }
 
 /** Для поля ввода при редактировании: 150050 → «1500.50», 150000 → «1500». */

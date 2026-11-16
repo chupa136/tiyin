@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountToInput, formatMoney, parseAmount } from "./money";
+import { amountToInput, formatMoney, parseAmount, sortCurrencies } from "./money";
 
 const NBSP = " ";
 
@@ -29,6 +29,18 @@ describe("formatMoney", () => {
   it("доллары", () => {
     expect(formatMoney(2000, "USD")).toBe("$20");
     expect(formatMoney(2050, "USD")).toBe("$20,50");
+  });
+});
+
+describe("другие валюты", () => {
+  it("известные — со своим знаком, неизвестные — с кодом", () => {
+    expect(formatMoney(100000, "KZT")).toBe(`1${NBSP}000${NBSP}₸`);
+    expect(formatMoney(1500, "EUR")).toBe("€15");
+    expect(formatMoney(100000, "GEL")).toBe(`1${NBSP}000${NBSP}GEL`);
+  });
+
+  it("порядок: сом, доллар, остальные по алфавиту", () => {
+    expect(sortCurrencies(["RUB", "USD", "EUR", "KGS"])).toEqual(["KGS", "USD", "EUR", "RUB"]);
   });
 });
 

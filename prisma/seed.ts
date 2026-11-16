@@ -1,7 +1,7 @@
 // Тестовые данные. Запуск: npm run db:seed (очищает БД и создаёт заново).
 // ТОЛЬКО для локальной разработки.
 import { randomUUID } from "node:crypto";
-import { PrismaClient, type Currency, type Role } from "@prisma/client";
+import { PrismaClient, type Role } from "@prisma/client";
 import { hashPassword } from "../src/lib/password";
 import { businessDayOf, dayToDbDate } from "../src/lib/dates";
 import { TIMEZONE_OFFSET_MINUTES } from "../src/config/app";
@@ -37,7 +37,7 @@ async function main() {
   const admin = await user("admin", "Админ", true);
   const owner = await user("owner", "Тимур");
   const manager = await user("manager", "Айбек");
-  const azamat = await user("azamat", "Азамат");
+  const damir = await user("damir", "Дамир");
   const erlan = await user("erlan", "Эрлан");
   const nurlan = await user("nurlan", "Нурлан");
   const bakyt = await user("bakyt", "Бакыт"); // без точки, с приглашением
@@ -57,7 +57,7 @@ async function main() {
   await member(owner.id, center.id, "OWNER");
   await member(owner.id, vostok.id, "OWNER");
   await member(manager.id, center.id, "MANAGER");
-  await member(azamat.id, center.id, "MASTER");
+  await member(damir.id, center.id, "MASTER");
   await member(erlan.id, center.id, "MASTER");
   await member(nurlan.id, center.id, "MASTER");
   await member(nurlan.id, vostok.id, "MASTER");
@@ -79,16 +79,17 @@ async function main() {
     master: string;
     by?: string;
     amount: number; // в сомах / долларах
-    currency?: Currency;
+    currency?: string;
     type?: "QR" | "CASH";
     comment?: string;
   };
 
   const todayList: R[] = [
-    { org: center.id, master: azamat.id, amount: 500, comment: "Стрижка" },
-    { org: center.id, master: azamat.id, amount: 300, type: "CASH", comment: "Борода" },
+    { org: center.id, master: damir.id, amount: 500, comment: "Стрижка" },
+    { org: center.id, master: damir.id, amount: 300, type: "CASH", comment: "Борода" },
     { org: center.id, master: erlan.id, amount: 800, comment: "Стрижка + борода" },
     { org: center.id, master: erlan.id, amount: 20, currency: "USD", type: "CASH" },
+    { org: center.id, master: nurlan.id, amount: 5000, currency: "KZT", type: "CASH", comment: "Клиент из Казахстана" },
     { org: center.id, master: nurlan.id, amount: 500 },
     { org: center.id, master: erlan.id, by: manager.id, amount: 500, type: "CASH", comment: "Внёс управляющий" },
     { org: center.id, master: manager.id, amount: 700, comment: "Сам стриг" },
@@ -96,8 +97,8 @@ async function main() {
     { org: vostok.id, master: nurlan.id, amount: 400, type: "CASH" },
   ];
   const yesterdayList: R[] = [
-    { org: center.id, master: azamat.id, amount: 500 },
-    { org: center.id, master: azamat.id, amount: 500 },
+    { org: center.id, master: damir.id, amount: 500 },
+    { org: center.id, master: damir.id, amount: 500 },
     { org: center.id, master: erlan.id, amount: 1000, type: "CASH" },
     { org: center.id, master: nurlan.id, amount: 15, currency: "USD" },
     { org: vostok.id, master: nurlan.id, amount: 500 },
@@ -136,7 +137,7 @@ async function main() {
     yReports.push(await create(r, at));
   }
 
-  // Возможный дубль: Азамат случайно отправил вчерашние 500 дважды за минуту
+  // Возможный дубль: Дамир случайно отправил вчерашние 500 дважды за минуту
   const original = yReports[0];
   const dupAt = new Date(original.deviceCreatedAt.getTime() + 60_000);
   const dup = await create(yesterdayList[0], dupAt);
@@ -164,13 +165,13 @@ async function main() {
   await db.report.update({ where: { id: edited.id }, data: { version: 2, editedAt: now } });
 
   // Удалённый отчёт
-  const removed = await create({ org: center.id, master: azamat.id, amount: 5000, comment: "Ошибся суммой" }, new Date(now.getTime() - 60_000));
+  const removed = await create({ org: center.id, master: damir.id, amount: 5000, comment: "Ошибся суммой" }, new Date(now.getTime() - 60_000));
   await db.reportRevision.create({
-    data: { reportId: removed.id, version: 1, action: "DELETED", snapshot: snapshot(removed), changedById: azamat.id },
+    data: { reportId: removed.id, version: 1, action: "DELETED", snapshot: snapshot(removed), changedById: damir.id },
   });
   await db.report.update({
     where: { id: removed.id },
-    data: { version: 2, deletedAt: now, deletedById: azamat.id },
+    data: { version: 2, deletedAt: now, deletedById: damir.id },
   });
 
   console.log(`\nГотово. Сегодня: ${today}, вчера: ${yesterday}`);
@@ -179,7 +180,7 @@ async function main() {
     { login: admin.login, role: "Админ платформы" },
     { login: owner.login, role: "Владелец (Центр, Восток-5)" },
     { login: manager.login, role: "Управляющий (Центр)" },
-    { login: azamat.login, role: "Мастер (Центр)" },
+    { login: damir.login, role: "Мастер (Центр)" },
     { login: erlan.login, role: "Мастер (Центр)" },
     { login: nurlan.login, role: "Мастер (Центр + Восток-5)" },
     { login: bakyt.login, role: "Без точки, есть приглашение в Восток-5" },

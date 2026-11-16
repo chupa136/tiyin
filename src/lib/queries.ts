@@ -115,6 +115,16 @@ export async function orgDayStats(organizationIds: string[], day: DayString, gro
   };
 }
 
+/** Валюты, которые уже встречались в точке (кроме стандартного списка добавятся в выбор). */
+export async function usedCurrencies(organizationId: string): Promise<string[]> {
+  const rows = await db.report.findMany({
+    where: { organizationId },
+    distinct: ["currency"],
+    select: { currency: true },
+  });
+  return rows.map((r) => r.currency);
+}
+
 /** Бизнесы всех активных точек сотрудников: userId → businessId[] (для правила сброса пароля). */
 export async function businessesOf(userIds: string[]): Promise<Map<string, string[]>> {
   const rows = await db.membership.findMany({

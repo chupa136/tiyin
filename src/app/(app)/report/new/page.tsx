@@ -6,7 +6,7 @@ import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
 import { canActOnMember, isManagerial } from "@/lib/permissions";
-import { myTodayTotals, orgMembers } from "@/lib/queries";
+import { myTodayTotals, orgMembers, usedCurrencies } from "@/lib/queries";
 import { ReportForm } from "./report-form";
 
 export default function NewReportPage() {
@@ -24,10 +24,11 @@ async function NewReport() {
   const { user, current, memberships } = await getContext();
   if (!current) redirect("/");
 
-  const [totals, paymentTypes, members] = await Promise.all([
+  const [totals, paymentTypes, members, currencies] = await Promise.all([
     myTodayTotals(user.id, current.organizationId),
     db.paymentType.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     isManagerial(current.role) ? orgMembers(current.organizationId) : Promise.resolve([]),
+    usedCurrencies(current.organizationId),
   ]);
 
   const masters = members
@@ -49,6 +50,7 @@ async function NewReport() {
           paymentTypes={paymentTypes.map((p) => p.code)}
           masters={masters}
           largeAmount={{ KGS: current.largeAmountKgs, USD: current.largeAmountUsd }}
+          usedCurrencies={currencies}
         />
       </Card>
     </>
