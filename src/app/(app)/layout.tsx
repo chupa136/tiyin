@@ -48,6 +48,7 @@ async function HeaderContent() {
       <AccountMenu
         name={user.name}
         login={user.login}
+        isAdmin={user.isAdmin}
         roleLabel={current ? t.roles[current.role] : user.isAdmin ? t.roles.ADMIN : ""}
       />
     </>

@@ -12,12 +12,12 @@ export default function SettingsPage() {
       <Suspense fallback={<Skeleton lines={2} />}>
         <Account />
       </Suspense>
+      <Suspense fallback={null}>
+        <InvitationsLink />
+      </Suspense>
       <div className="flex flex-col gap-2">
         <Link href="/settings/password" className={buttonClass("secondary")}>
           {t.settings.changePassword}
-        </Link>
-        <Link href="/invitations" className={buttonClass("secondary")}>
-          {t.settings.invitations}
         </Link>
         <Link href="/settings/install" className={buttonClass("secondary")}>
           {t.install.title}
@@ -25,6 +25,17 @@ export default function SettingsPage() {
         <LogoutButton />
       </div>
     </>
+  );
+}
+
+/** Приглашения — только тем, кто работает в точках (не админу). */
+async function InvitationsLink() {
+  const { user } = await getContext();
+  if (user.isAdmin) return null;
+  return (
+    <Link href="/invitations" className={buttonClass("secondary")}>
+      {t.settings.invitations}
+    </Link>
   );
 }
 

@@ -8,6 +8,7 @@ import { CurrencyPicker } from "@/components/currency-picker";
 import { COMMENT_MAX_LENGTH, CURRENCY_RE, DEFAULT_CURRENCY, type CurrencyCode } from "@/config/app";
 import { t } from "@/i18n";
 import { enqueue, flushOutbox } from "@/lib/outbox";
+import { uuid } from "@/lib/uuid";
 import { formatMoney, parseAmount } from "@/lib/money";
 
 export type ReportFormProps = {
@@ -79,8 +80,16 @@ export function ReportForm({
   const [success, setSuccess] = useState<string>();
   const [warning, setWarning] = useState<string>();
 
-  async function onSubmit(e: FormEvent) {
+  // Любая неожиданная ошибка — сообщение, а не молчащая кнопка (так было с crypto.randomUUID по http).
+  function onSubmit(e: FormEvent) {
     e.preventDefault();
+    submit().catch(() => {
+      setPending(false);
+      setError(t.common.error);
+    });
+  }
+
+  async function submit() {
     setError(undefined);
     setSuccess(undefined);
     setWarning(undefined);
@@ -93,7 +102,7 @@ export function ReportForm({
     if (paymentType === "QR" && !photo && !window.confirm(t.photo.noPhotoConfirm)) return;
 
     // Отчёт всегда идёт через очередь на телефоне (TZ 8): сначала сохраняем, потом отправляем.
-    const id = crypto.randomUUID();
+    const id = uuid();
     setPending(true);
     try {
       await enqueue({

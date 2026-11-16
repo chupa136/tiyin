@@ -7,7 +7,17 @@ import { t } from "@/i18n";
 import { useLogout } from "./settings/logout-button";
 
 /** Кружок с буквой в шапке → маленькое меню: аккаунт, быстрые ссылки, «Выйти» внизу. */
-export function AccountMenu({ name, login, roleLabel }: { name: string; login: string; roleLabel: string }) {
+export function AccountMenu({
+  name,
+  login,
+  roleLabel,
+  isAdmin,
+}: {
+  name: string;
+  login: string;
+  roleLabel: string;
+  isAdmin: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { pending, logout } = useLogout();
@@ -29,7 +39,8 @@ export function AccountMenu({ name, login, roleLabel }: { name: string; login: s
 
   const links: { href: string; label: string; icon: IconName }[] = [
     { href: "/settings/password", label: t.settings.changePassword, icon: "key" },
-    { href: "/invitations", label: t.settings.invitations, icon: "mail" },
+    // Админ ни в какой точке не работает — приглашения ему не нужны
+    ...(isAdmin ? [] : [{ href: "/invitations", label: t.settings.invitations, icon: "mail" as const }]),
     { href: "/settings", label: t.settings.title, icon: "menu" },
   ];
   const item =
