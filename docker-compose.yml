@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: barber-kassa-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: barber
+      POSTGRES_PASSWORD: barber_local_dev
+      POSTGRES_DB: barber_kassa
+    ports:
+      - "5433:5432"
+    volumes:
+      - barber-kassa-pgdata:/var/lib/postgresql/data
+
+volumes:
+  barber-kassa-pgdata:

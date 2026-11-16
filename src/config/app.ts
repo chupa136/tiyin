@@ -1,0 +1,31 @@
+// Константы приложения. Правила — docs/TZ.md.
+
+export const APP_NAME = "BarberKassa";
+
+/** Кыргызстан: UTC+6 круглый год, перехода на летнее время нет. */
+export const TIMEZONE = "Asia/Bishkek";
+export const TIMEZONE_OFFSET_MINUTES = 6 * 60;
+
+export const SESSION_COOKIE = "bk_session";
+export const SESSION_DAYS = 30;
+/** Продлевать сессию, если до конца осталось меньше этого. */
+export const SESSION_RENEW_DAYS = 15;
+
+export const LOGIN_MAX_FAILS = 5;
+export const LOGIN_LOCK_MINUTES = 5;
+export const PASSWORD_MIN_LENGTH = 6;
+export const GENERATED_PASSWORD_LENGTH = 8;
+
+/** Возможный дубль: те же поля и разница во времени не больше этой. */
+export const DUPLICATE_WINDOW_MINUTES = 3;
+/** «Отправлен позже»: сервер получил отчёт позже создания на столько часов. */
+export const LATE_THRESHOLD_HOURS = 12;
+/** Время устройства в будущем больше чем на столько — берём время сервера. */
+export const FUTURE_TOLERANCE_MINUTES = 5;
+
+export const COMMENT_MAX_LENGTH = 500;
+/** Верхняя граница суммы в минимальных единицах (10 млн сом / $). */
+export const MAX_AMOUNT_MINOR = 1_000_000_000;
+
+export const CURRENCIES = ["KGS", "USD"] as const;
+export type CurrencyCode = (typeof CURRENCIES)[number];

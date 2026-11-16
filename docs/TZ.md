@@ -229,7 +229,8 @@ ReportRevision
 | Фото | Диск сервера: `storage/photos/{orgId}/{yyyy-mm}/{reportId}.jpg`, **вне** `public/`. Отдаются через `GET /api/photos/[reportId]` с проверкой прав | Фото чеков — не публичные |
 | Тексты | Словарь `src/i18n/ru.ts` + функция `t()`. **Никакого текста прямо в JSX** | Потом добавить `ky.ts` |
 | Тесты | `vitest` — только для чистой логики: права, даты, дубли, деньги | Минимум, который реально ловит ошибки |
-| Зависимости | Разрешены: prisma, @prisma/client, bcryptjs, zod, vitest, idb (этап 9). Новое — только с согласия пользователя | Меньше зависимостей — меньше проблем |
+| Зависимости | Разрешены: prisma, @prisma/client, bcryptjs, zod, server-only, vitest, tsx (запуск seed/скриптов), idb (этап 9). Новое — только с согласия пользователя | Меньше зависимостей — меньше проблем |
+| Cache Components | В `next.config.ts` включены `cacheComponents` и `partialPrefetching` (по умолчанию в Next 16). Данные кассы **не кэшируем** (`use cache` не используем): страница — статическая оболочка, всё, что читает cookie/БД, — внутри `<Suspense>`. Сессию не читать на верхнем уровне layout | Данные всегда свежие, оболочка грузится мгновенно (полезно для PWA) |
 
 ### 5.1 Безопасность (минимум, обязателен)
 - Блокировка входа: 5 неудачных попыток подряд → аккаунт заблокирован на 5 минут.
@@ -363,8 +364,8 @@ UI **mobile-first**: ширина контента до 480px по центру,
 ### 10.3 Проверки в конце этапа
 ```
 npm run lint
-npx tsc --noEmit
-npm test
+npm run typecheck   # next typegen + tsc
+npm test           # обёртка scripts/test.mjs (фикс регистра диска на Windows)
 npm run build
 ```
 Плюс ручной сценарий из описания этапа. Не прошло — этап не закрыт; в Журнал пишется, что сломано.
@@ -386,18 +387,18 @@ npm run build
 Каждый этап — примерно одна рабочая сессия. **Демка для показа готова после этапа 6.**
 
 ### Этап 0. Каркас
-- [ ] `npm install`; добавить prisma, @prisma/client, bcryptjs, zod, vitest
-- [ ] `docker-compose.yml` (Postgres 5433, том данных), `.env.example`, `.env` в `.gitignore`, `storage/` в `.gitignore`
-- [ ] `prisma init`, подключение к БД работает
-- [ ] `src/config/app.ts`, `src/i18n/` с `t()`, `src/lib/money.ts` и `src/lib/dates.ts` + тесты к ним
-- [ ] Базовый layout: русский `lang`, mobile-first контейнер, шрифт
-- [ ] Скрипты в package.json: `db:up`, `db:migrate`, `db:seed`, `test`
+- [x] `npm install`; добавить prisma, @prisma/client, bcryptjs, zod, vitest
+- [x] `docker-compose.yml` (Postgres 5433, том данных), `.env.example`, `.env` в `.gitignore`, `storage/` в `.gitignore`
+- [x] `prisma init`, подключение к БД работает
+- [x] `src/config/app.ts`, `src/i18n/` с `t()`, `src/lib/money.ts` и `src/lib/dates.ts` + тесты к ним
+- [x] Базовый layout: русский `lang`, mobile-first контейнер, шрифт
+- [x] Скрипты в package.json: `db:up`, `db:migrate`, `db:seed`, `test`
 - **Готово, когда:** `npm run dev` открывает пустую страницу на русском, `npm test` зелёный, Prisma видит БД.
 
 ### Этап 1. Схема БД и тестовые данные
-- [ ] Полная схема из раздела 4 (кроме `ServicePrice`, `CashCount`), первая миграция
-- [ ] `seed.ts`: админ; владелец с бизнесом и 2 точками; управляющий в точке 1; 3 мастера (один — в обеих точках); отчёты за сегодня и вчера, включая QR/наличные/USD, один дубль и один удалённый
-- [ ] Пароли из сида выводятся в консоль
+- [x] Полная схема из раздела 4 (кроме `ServicePrice`, `CashCount`), первая миграция
+- [x] `seed.ts`: админ; владелец с бизнесом и 2 точками; управляющий в точке 1; 3 мастера (один — в обеих точках); отчёты за сегодня и вчера, включая QR/наличные/USD, один дубль и один удалённый
+- [x] Пароли из сида выводятся в консоль
 - **Готово, когда:** `npm run db:seed` проходит повторно без ошибок (очищает и создаёт заново), данные видны в Prisma Studio.
 
 ### Этап 2. Вход и сессии

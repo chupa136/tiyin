@@ -1,0 +1,44 @@
+// Деньги храним целыми числами в минимальных единицах (тыйын, цент). См. TZ 5, 10.2.
+import { MAX_AMOUNT_MINOR, type CurrencyCode } from "@/config/app";
+
+const NBSP = " ";
+
+/**
+ * «1 500», «1500.5», «1 500,50» → 150050. Невалидное, ноль и отрицательное → null.
+ */
+export function parseAmount(input: string): number | null {
+  const s = input.replace(/[\s ]/g, "").replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const [whole, frac = ""] = s.split(".");
+  const minor = Number(whole) * 100 + Number(frac.padEnd(2, "0"));
+  if (!Number.isSafeInteger(minor) || minor <= 0 || minor > MAX_AMOUNT_MINOR) return null;
+  return minor;
+}
+
+function groupThousands(n: number): string {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+}
+
+/** Число без валюты: 150050 → «1 500,50», 150000 → «1 500». */
+export function formatAmount(minor: number): string {
+  const sign = minor < 0 ? "-" : "";
+  const abs = Math.abs(minor);
+  const whole = groupThousands(Math.floor(abs / 100));
+  const frac = abs % 100;
+  return sign + (frac ? `${whole},${String(frac).padStart(2, "0")}` : whole);
+}
+
+/** 150000 KGS → «1 500 сом», 2050 USD → «$20,50». */
+export function formatMoney(minor: number, currency: CurrencyCode): string {
+  if (currency === "USD") {
+    const sign = minor < 0 ? "-" : "";
+    return `${sign}$${formatAmount(Math.abs(minor))}`;
+  }
+  return `${formatAmount(minor)}${NBSP}сом`;
+}
+
+/** Для поля ввода при редактировании: 150050 → «1500.50», 150000 → «1500». */
+export function amountToInput(minor: number): string {
+  const frac = minor % 100;
+  return frac ? `${Math.floor(minor / 100)}.${String(frac).padStart(2, "0")}` : String(minor / 100);
+}

@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { amountToInput, formatMoney, parseAmount } from "./money";
+
+const NBSP = " ";
+
+describe("parseAmount", () => {
+  it("парсит целые и дробные суммы", () => {
+    expect(parseAmount("1500")).toBe(150000);
+    expect(parseAmount("1 500")).toBe(150000);
+    expect(parseAmount("1500.5")).toBe(150050);
+    expect(parseAmount("1500,50")).toBe(150050);
+    expect(parseAmount("0.01")).toBe(1);
+  });
+
+  it("отклоняет мусор, ноль, минус и лишние знаки", () => {
+    for (const bad of ["", "abc", "0", "0.00", "-5", "1.234", "1e5", "1..2", "10000001"]) {
+      expect(parseAmount(bad), bad).toBeNull();
+    }
+  });
+});
+
+describe("formatMoney", () => {
+  it("сомы", () => {
+    expect(formatMoney(150000, "KGS")).toBe(`1${NBSP}500${NBSP}сом`);
+    expect(formatMoney(150050, "KGS")).toBe(`1${NBSP}500,50${NBSP}сом`);
+    expect(formatMoney(0, "KGS")).toBe(`0${NBSP}сом`);
+  });
+
+  it("доллары", () => {
+    expect(formatMoney(2000, "USD")).toBe("$20");
+    expect(formatMoney(2050, "USD")).toBe("$20,50");
+  });
+});
+
+describe("amountToInput", () => {
+  it("обратно в поле ввода", () => {
+    expect(amountToInput(150000)).toBe("1500");
+    expect(amountToInput(150005)).toBe("1500.05");
+  });
+});
