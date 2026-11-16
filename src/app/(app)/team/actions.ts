@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
-import { canManageMember, canResetPassword } from "@/lib/permissions";
+import { canChangeRole, canManageMember, canResetPassword } from "@/lib/permissions";
 import { LOGIN_RE, generatePassword, hashPassword, normalizeLogin } from "@/lib/password";
 import { businessesOf } from "@/lib/queries";
 
@@ -87,6 +87,17 @@ export async function resetPasswordAction(targetUserId: string): Promise<SimpleS
     db.session.deleteMany({ where: { userId: targetUserId } }),
   ]);
   return { ok: true, password };
+}
+
+/** Управляющий ↔ мастер. Только владелец точки (canChangeRole). */
+export async function changeRoleAction(targetUserId: string, role: Role): Promise<SimpleState> {
+  const m = await manageableMember(targetUserId);
+  if (!m || !m.active) return { error: t.common.forbidden };
+  const { actor, orgId } = await orgScope();
+  if (!canChangeRole(actor, orgId, m.role, role)) return { error: t.common.forbidden };
+  await db.membership.update({ where: { id: m.id }, data: { role } });
+  refresh();
+  return { ok: true };
 }
 
 export async function deactivateMemberAction(targetUserId: string): Promise<SimpleState> {

@@ -4,9 +4,9 @@ import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
-import { assignableRoles, canManageMember, canResetPassword, isManagerial } from "@/lib/permissions";
+import { ROLE_ORDER, assignableRoles, canChangeRole, canManageMember, canResetPassword, isManagerial } from "@/lib/permissions";
 import { businessesOf, orgMembers } from "@/lib/queries";
-import { CancelInviteButton, CreateMemberForm, InviteForm, MemberActions } from "./team-forms";
+import { CancelInviteButton, CreateMemberForm, InviteForm, MemberActions, RolePicker } from "./team-forms";
 
 export default function TeamPage() {
   return (
@@ -32,9 +32,10 @@ async function Team() {
       orderBy: { createdAt: "desc" },
     }),
   ]);
-  const active = members.filter((m) => m.active);
+  // Сверху вниз: владелец → управляющие → мастера (внутри — по имени, orgMembers уже сортирует)
+  const active = members.filter((m) => m.active).sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
   const businesses = await businessesOf(active.map((m) => m.user.id));
-  const inactive = members.filter((m) => !m.active);
+  const inactive = members.filter((m) => !m.active).sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
   const roles = assignableRoles(actor, orgId);
 
   return (
@@ -51,7 +52,11 @@ async function Team() {
                   <span className="font-semibold">
                     {m.user.name} {me && <span className="text-sm font-normal text-muted">({t.team.you})</span>}
                   </span>
-                  <Badge>{t.roles[m.role]}</Badge>
+                  {!me && canChangeRole(actor, orgId, m.role, m.role === "MASTER" ? "MANAGER" : "MASTER") ? (
+                    <RolePicker userId={m.user.id} role={m.role} />
+                  ) : (
+                    <Badge tone={m.role === "OWNER" ? "accent" : "muted"}>{t.roles[m.role]}</Badge>
+                  )}
                 </div>
                 <span className="text-sm text-muted">
                   @{m.user.login}

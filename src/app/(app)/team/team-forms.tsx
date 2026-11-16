@@ -7,6 +7,7 @@ import { Button, Card, ErrorText, Field, Input, SuccessText } from "@/components
 import { t } from "@/i18n";
 import {
   cancelInviteAction,
+  changeRoleAction,
   createMemberAction,
   deactivateMemberAction,
   inviteAction,
@@ -95,6 +96,29 @@ export function InviteForm({ roles }: { roles: Role[] }) {
         </Button>
       </form>
     </Card>
+  );
+}
+
+/** Роль сотрудника — выбор для владельца (управляющий ↔ мастер). */
+export function RolePicker({ userId, role }: { userId: string; role: Role }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string>();
+  return (
+    <span className="flex flex-col items-end gap-1">
+      <Dropdown
+        size="sm"
+        value={role}
+        disabled={pending}
+        ariaLabel={t.team.role}
+        onChange={(v) => start(async () => setError((await changeRoleAction(userId, v as Role)).error))}
+        options={[
+          { value: "MANAGER", label: t.roles.MANAGER },
+          { value: "MASTER", label: t.roles.MASTER },
+        ]}
+        className="w-40"
+      />
+      {error && <span className="text-xs text-danger">{error}</span>}
+    </span>
   );
 }
 

@@ -119,6 +119,18 @@ export function canResetPassword(
 }
 
 /** Какие роли актор может выдавать в точке (для формы «новый сотрудник»). */
+/**
+ * Сменить роль в точке (управляющий ↔ мастер): только владелец точки (и админ).
+ * Управляющий роли не меняет — иначе мог бы повысить кого-то до себя. Владельца не трогаем.
+ */
+export function canChangeRole(actor: Actor, organizationId: string, from: Role, to: Role): boolean {
+  if (from === "OWNER" || to === "OWNER" || from === to) return false;
+  return actor.isAdmin || roleIn(actor, organizationId) === "OWNER";
+}
+
+/** Порядок в списке команды: владелец, управляющие, мастера. */
+export const ROLE_ORDER: Record<Role, number> = { OWNER: 0, MANAGER: 1, MASTER: 2 };
+
 export function assignableRoles(actor: Actor, organizationId: string): Role[] {
   return (["MANAGER", "MASTER"] as const).filter((r) => canManageMember(actor, organizationId, r));
 }

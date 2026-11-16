@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assignableRoles,
+  canChangeRole,
   canCreateReport,
   canEditReport,
   canManageMember,
@@ -112,5 +113,20 @@ describe("управление сотрудниками", () => {
     expect(assignableRoles(master, A)).toEqual([]);
     expect(canManageMember(manager, B, "MASTER")).toBe(false);
     expect(canManageMember(owner, A, "OWNER")).toBe(false);
+  });
+});
+
+describe("canChangeRole", () => {
+  const as = (role: "OWNER" | "MANAGER" | "MASTER") => ({ userId: "a", isAdmin: false, memberships: [{ organizationId: "o1", role, active: true }] });
+  it("владелец меняет управляющего ↔ мастера", () => {
+    expect(canChangeRole(as("OWNER"), "o1", "MASTER", "MANAGER")).toBe(true);
+    expect(canChangeRole(as("OWNER"), "o1", "MANAGER", "MASTER")).toBe(true);
+  });
+  it("управляющий и мастер — нет; владельца не трогаем; в чужой точке — нет", () => {
+    expect(canChangeRole(as("MANAGER"), "o1", "MASTER", "MANAGER")).toBe(false);
+    expect(canChangeRole(as("MASTER"), "o1", "MASTER", "MANAGER")).toBe(false);
+    expect(canChangeRole(as("OWNER"), "o1", "OWNER", "MANAGER")).toBe(false);
+    expect(canChangeRole(as("OWNER"), "o1", "MASTER", "OWNER")).toBe(false);
+    expect(canChangeRole(as("OWNER"), "o2", "MASTER", "MANAGER")).toBe(false);
   });
 });
