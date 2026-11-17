@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin";
 import { formatDateTime } from "@/lib/dates";
 import { orgsWithPeople, sentNotifications } from "@/lib/notifications";
 import { NotifyForm } from "./notify-form";
+import { SentNotification } from "./sent-item";
 
 export default function AdminNotifyPage() {
   return (
@@ -37,17 +38,10 @@ async function Notify() {
         <h2 className="text-lg font-semibold">{t.admin.notifyHistory}</h2>
         {sent.length === 0 && <Card className="text-center text-muted">{t.notifications.empty}</Card>}
         {sent.map((n) => (
-          <Card key={n.id} className="flex flex-col gap-1 py-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="font-semibold">{n.title}</span>
-              <span className="shrink-0 text-xs text-muted">{formatDateTime(n.createdAt)}</span>
-            </div>
-            <p className="line-clamp-3 whitespace-pre-wrap text-sm">{n.body}</p>
-            <div className="flex flex-wrap justify-between gap-2 text-xs text-muted">
-              <span>{n.audience}</span>
-              <span>{t.admin.notifyRead(n.read, n.total)}</span>
-            </div>
-          </Card>
+          <SentNotification
+            key={n.id}
+            n={{ id: n.id, title: n.title, body: n.body, audience: n.audience, when: formatDateTime(n.createdAt), read: n.read, total: n.total }}
+          />
         ))}
       </section>
     </div>

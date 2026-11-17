@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
 import { t } from "@/i18n";
 import {
   dismissBanner,
   getDismissed,
   getUnread,
+  pollSoon,
   seedUnread,
   subscribeUnread,
   type UnreadState,
@@ -23,6 +24,11 @@ function useUnread(initial: UnreadState): UnreadState {
 /** Колокольчик: есть непрочитанные — светится зелёным и показывает цифру. */
 export function NotificationBell({ initial }: { initial: UnreadState }) {
   const { count } = useUnread(initial);
+  const pathname = usePathname();
+  // На самом списке не спрашиваем: там всё помечается прочитанным, старый ответ вернул бы цифру
+  useEffect(() => {
+    if (pathname !== "/notifications") pollSoon();
+  }, [pathname]);
   return (
     <Link
       href="/notifications"

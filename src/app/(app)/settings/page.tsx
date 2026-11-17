@@ -12,13 +12,17 @@ export default function SettingsPage() {
       <Suspense fallback={<Skeleton lines={2} />}>
         <Account />
       </Suspense>
-      <Suspense fallback={null}>
-        <InvitationsLink />
-      </Suspense>
+      {/* Сверху — то, чем пользуются часто; ниже — то, что нужно раз-два */}
       <div className="flex flex-col gap-2">
         <Suspense fallback={null}>
           <PayrollLink />
           <ServicesLink />
+        </Suspense>
+      </div>
+      <div className="flex flex-col gap-2">
+        <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">{t.settings.rarely}</h2>
+        <Suspense fallback={null}>
+          <InvitationsLink />
         </Suspense>
         <Link href="/settings/password" className={buttonClass("secondary")}>
           {t.settings.changePassword}

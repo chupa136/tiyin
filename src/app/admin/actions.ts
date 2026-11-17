@@ -336,6 +336,40 @@ export async function sendNotificationAction(_prev: NotifyState, fd: FormData): 
   return { sent: userIds.length };
 }
 
+export type NotifyEditState = { error?: string; ok?: boolean };
+
+/** Исправить отправленное. По желанию — снова «непрочитанное», чтобы все увидели исправленный текст. */
+export async function editNotificationAction(id: string, _prev: NotifyEditState, fd: FormData): Promise<NotifyEditState> {
+  const admin = await adminOrNull();
+  if (!admin) return FORBIDDEN;
+  const title = text(fd, "title").slice(0, NOTIFY_TITLE_MAX);
+  const body = text(fd, "body").slice(0, NOTIFY_BODY_MAX);
+  if (!title || !body) return { error: t.admin.notifyInvalid };
+  const old = await db.notification.findUnique({ where: { id }, select: { title: true } });
+  if (!old) return { error: t.common.error };
+
+  await db.$transaction([
+    db.notification.update({ where: { id }, data: { title, body } }),
+    ...(fd.get("resend") === "on"
+      ? [db.notificationRecipient.updateMany({ where: { notificationId: id }, data: { readAt: null } })]
+      : []),
+  ]);
+  await logAdmin(admin.id, "Уведомление изменено", "notification", id, `${old.title} → ${title}`);
+  refresh();
+  return { ok: true };
+}
+
+/** Удалить отправленное — пропадает у всех. В журнале админа остаётся запись с текстом. */
+export async function deleteNotificationAction(id: string): Promise<void> {
+  const admin = await adminOrNull();
+  if (!admin) return;
+  const n = await db.notification.findUnique({ where: { id }, select: { title: true, body: true, audience: true } });
+  if (!n) return;
+  await db.notification.delete({ where: { id } }); // получатели удаляются каскадом
+  await logAdmin(admin.id, "Уведомление удалено", "notification", id, `${n.title} (${n.audience}): ${n.body.slice(0, 200)}`);
+  refresh();
+}
+
 // ---------- Сотрудник в точку ----------
 
 export type AddMemberState = { error?: string; created?: { name: string; login: string; password: string }; invited?: boolean };

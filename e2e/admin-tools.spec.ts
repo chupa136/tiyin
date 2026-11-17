@@ -1,6 +1,6 @@
 // Админ: подписка (красная полоса у владельца), уведомления в колокольчик, добавить сотрудника в точку.
 import { expect, test } from "@playwright/test";
-import { db, login, logout } from "./helpers";
+import { db, login, logout, userId } from "./helpers";
 
 test("подписка: просрочено → красная полоса у владельца; +1 месяц → полосы нет", async ({ page }) => {
   // Срок в прошлом ставим напрямую (как будто месяц прошёл)
@@ -50,6 +50,56 @@ test("уведомление выбранным людям точки → кол
   await logout(page);
   await login(page, "nurlan");
   await expect(page.getByRole("link", { name: /Непрочитанных/ })).toHaveCount(0);
+});
+
+test("админ исправляет отправленное (снова горит у получателя), потом удаляет (пропадает)", async ({ page }) => {
+  const [admin, erlan] = await Promise.all([userId("admin"), userId("erlan")]);
+  await db.notification.create({
+    data: {
+      title: "Опечатка в датте",
+      body: "Собрание в 18:00",
+      audience: "тест",
+      createdById: admin,
+      recipients: { create: { userId: erlan, readAt: new Date() } }, // уже прочитал
+    },
+  });
+
+  await login(page, "admin");
+  await page.getByRole("link", { name: "Уведомления" }).click();
+  const item = page.locator("div").filter({ hasText: "Опечатка в датте" }).filter({ has: page.getByRole("button", { name: "Изменить" }) }).last();
+  await item.getByRole("button", { name: "Изменить" }).click();
+  await page.getByRole("textbox", { name: "Заголовок" }).last().fill("Собрание перенесли");
+  await page.getByRole("textbox", { name: "Текст" }).last().fill("Начало в 19:30, не в 18");
+  await page.getByRole("button", { name: "Сохранить" }).click();
+  await expect(page.getByText("Собрание перенесли", { exact: true })).toBeVisible();
+  await logout(page);
+
+  // Исправленное снова «новое» у получателя
+  await login(page, "erlan");
+  const bell = page.getByRole("link", { name: /Уведомления\. Непрочитанных: 1/ });
+  await expect(bell).toBeVisible();
+  await bell.click();
+  await expect(page.getByText("Начало в 19:30, не в 18")).toBeVisible();
+  await logout(page);
+
+  // Удаление — пропадает у получателя
+  await login(page, "admin");
+  await page.getByRole("link", { name: "Уведомления" }).click();
+  page.once("dialog", (d) => void d.accept());
+  await page
+    .locator("div")
+    .filter({ hasText: "Собрание перенесли" })
+    .filter({ has: page.getByRole("button", { name: "Удалить" }) })
+    .last()
+    .getByRole("button", { name: "Удалить" })
+    .click();
+  await expect(page.getByText("Собрание перенесли", { exact: true })).toHaveCount(0);
+  expect(await db.notification.count({ where: { title: "Собрание перенесли" } })).toBe(0);
+  await logout(page);
+
+  await login(page, "erlan");
+  await page.goto("/notifications");
+  await expect(page.getByText("Собрание перенесли")).toHaveCount(0);
 });
 
 test("админ добавляет мастера в точку — тот входит", async ({ page }) => {

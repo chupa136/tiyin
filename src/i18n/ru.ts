@@ -274,6 +274,7 @@ export const ru = {
     services: "Быстрые кнопки",
     payroll: "Зарплата",
     notifications: "Уведомления",
+    rarely: "Нужно редко",
   },
   payroll: {
     title: "Зарплата",
@@ -446,6 +447,12 @@ export const ru = {
     notifyRead: (r: number, n: number) => `прочитали ${r} из ${n}`,
     notifyAudienceAll: (roles: string) => `Всем: ${roles}`,
     notifyAudienceOrg: (org: string, n: number) => `${org}: ${n} чел.`,
+    notifyEdit: "Изменить",
+    notifyDelete: "Удалить",
+    notifySave: "Сохранить",
+    notifyCancel: "Отмена",
+    notifyResend: "Показать снова как новое (у всех загорится колокольчик)",
+    notifyConfirmDelete: (title: string) => `Удалить уведомление «${title}»? Оно исчезнет у всех получателей. Вернуть нельзя.`,
     kpi: {
       today: "Оплат сегодня",
       sum: "Сумма сегодня",

@@ -1,21 +1,30 @@
 // Непрочитанные уведомления на телефоне: общее состояние для колокольчика и зелёной полосы.
-// Пока приложение открыто — спрашиваем сервер раз в минуту, при возврате в приложение и при появлении сети.
+// Пока приложение открыто — спрашиваем сервер раз в 20 с, при переходе между экранами,
+// при возврате в приложение и при появлении сети.
 
 export type UnreadState = { count: number; latest: { id: string; title: string } | null };
 
-const POLL_MS = 60_000;
+const POLL_MS = 20_000;
+const MIN_GAP_MS = 4_000; // переходы между экранами не должны заваливать сервер запросами
 
 let state: UnreadState | null = null;
 let dismissedId: string | null = null; // полосу этого уведомления закрыли крестиком
 const listeners = new Set<() => void>();
 let timer: number | undefined;
+let lastPoll = 0;
 
 function emit() {
   listeners.forEach((l) => l());
 }
 
+/** Перешли на другой экран — проверить, не пришло ли новое (не чаще раза в 4 с). */
+export function pollSoon() {
+  if (Date.now() - lastPoll >= MIN_GAP_MS) void poll();
+}
+
 async function poll() {
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
+  lastPoll = Date.now();
   try {
     const res = await fetch("/api/notifications/unread", { cache: "no-store" });
     if (!res.ok) return;

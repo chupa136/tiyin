@@ -36,6 +36,21 @@ test("пока мастер в форме отчёта — приходит ув
   await expect(page.getByText("Новое уведомление")).toHaveCount(0);
 });
 
+test("уведомление видно сразу при переходе на другой экран — без выхода и без ожидания", async ({ page }) => {
+  await login(page, "owner");
+  await expect(page).toHaveURL(/\/stats/);
+  await expect(page.getByText("Новое уведомление")).toHaveCount(0);
+
+  const [admin, owner] = await Promise.all([userId("admin"), userId("owner")]);
+  await db.notification.create({
+    data: { title: "Оплата до пятницы", body: "Напоминание", audience: "тест", createdById: admin, recipients: { create: { userId: owner } } },
+  });
+
+  await page.waitForTimeout(4_500); // переходы проверяют сервер не чаще раза в 4 с
+  await page.getByRole("link", { name: "Ещё" }).click();
+  await expect(page.getByText("Оплата до пятницы")).toBeVisible({ timeout: 5_000 });
+});
+
 test("поля «свои даты» не вылезают за экран телефона", async ({ page }) => {
   await login(page, "owner");
   await expect(page).toHaveURL(/\/stats/);
