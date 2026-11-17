@@ -72,18 +72,20 @@ async function Nav() {
       { href: "/settings", label: t.nav.settings, icon: "menu" },
     ];
   } else if (isManagerial(current.role)) {
+    // «Новый» — большая кнопка по центру (как в банковских приложениях): по 2 пункта с каждой стороны
     items = [
       { href: "/stats", label: t.nav.today, icon: "chart" },
       { href: "/reports", label: t.nav.reports, icon: "receipt" },
-      { href: "/report/new", label: t.nav.newReport, icon: "plus" },
+      { href: "/report/new", label: t.nav.newReport, icon: "plusBare", center: true },
       { href: "/team", label: t.nav.team, icon: "users" },
       { href: "/settings", label: t.nav.settings, icon: "menu" },
     ];
   } else {
     items = [
-      { href: "/report/new", label: t.nav.newReport, icon: "plus" },
       { href: "/reports", label: t.nav.myReports, icon: "receipt" },
       { href: "/stats", label: t.nav.myStats, icon: "chart" },
+      { href: "/report/new", label: t.nav.newReport, icon: "plusBare", center: true },
+      { href: "/settings/services", label: t.nav.quick, icon: "bolt" },
       { href: "/settings", label: t.nav.settings, icon: "menu" },
     ];
   }

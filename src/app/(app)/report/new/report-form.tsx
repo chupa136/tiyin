@@ -10,7 +10,7 @@ import { COMMENT_MAX_LENGTH, CURRENCY_RE, DEFAULT_CURRENCY, type CurrencyCode } 
 import { t } from "@/i18n";
 import { enqueue, flushOutbox } from "@/lib/outbox";
 import { uuid } from "@/lib/uuid";
-import { formatMoney, parseAmount } from "@/lib/money";
+import { amountToInput, formatMoney, parseAmount } from "@/lib/money";
 
 export type ReportFormProps = {
   userId: string;
@@ -24,6 +24,8 @@ export type ReportFormProps = {
   largeAmount: Partial<Record<CurrencyCode, number>>;
   /** Валюты, уже встречавшиеся в точке. */
   usedCurrencies: string[];
+  /** Прайс точки: кнопки быстрого ввода (TZ 9, У1). */
+  services: { id: string; name: string; amount: number; currency: string }[];
 };
 
 /** Кнопки-переключатели: крупные, чтобы попадать пальцем. */
@@ -68,6 +70,7 @@ export function ReportForm({
   masters,
   largeAmount,
   usedCurrencies,
+  services,
 }: ReportFormProps) {
   const router = useRouter();
   const [amount, setAmount] = useState("");
@@ -166,6 +169,28 @@ export function ReportForm({
         </Field>
       )}
 
+      {services.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">{t.services.quick}</span>
+          <div className="flex flex-wrap gap-2">
+            {services.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => {
+                  setAmount(amountToInput(s.amount));
+                  setCurrency(s.currency);
+                  setComment(s.name);
+                }}
+                className="min-h-11 select-none rounded-2xl bg-accent/10 px-3 text-sm font-semibold text-accent transition active:scale-95"
+              >
+                {s.name} · {formatMoney(s.amount, s.currency)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <Field label={t.report.amount}>
         <Input
           value={amount}
@@ -179,7 +204,7 @@ export function ReportForm({
       </Field>
 
       <Field label={t.report.currency}>
-        <CurrencyPicker value={currency} onChange={setCurrency} extra={usedCurrencies} />
+        <CurrencyPicker value={currency} onChange={setCurrency} extra={[...usedCurrencies, ...services.map((s) => s.currency)]} />
       </Field>
 
       <Segmented

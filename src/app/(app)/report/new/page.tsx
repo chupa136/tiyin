@@ -24,11 +24,16 @@ async function NewReport() {
   const { user, current, memberships } = await getContext();
   if (!current) redirect("/");
 
-  const [totals, paymentTypes, members, currencies] = await Promise.all([
+  const [totals, paymentTypes, members, currencies, services] = await Promise.all([
     myTodayTotals(user.id, current.organizationId),
     db.paymentType.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     isManagerial(current.role) ? orgMembers(current.organizationId) : Promise.resolve([]),
     usedCurrencies(current.organizationId),
+    db.servicePrice.findMany({
+      where: { userId: user.id }, // личные кнопки того, кто заполняет
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      select: { id: true, name: true, amount: true, currency: true },
+    }),
   ]);
 
   const masters = members
@@ -53,6 +58,7 @@ async function NewReport() {
           masters={masters}
           largeAmount={{ KGS: current.largeAmountKgs, USD: current.largeAmountUsd }}
           usedCurrencies={currencies}
+          services={services}
         />
       </Card>
     </>

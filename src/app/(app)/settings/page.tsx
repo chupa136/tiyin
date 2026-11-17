@@ -16,6 +16,9 @@ export default function SettingsPage() {
         <InvitationsLink />
       </Suspense>
       <div className="flex flex-col gap-2">
+        <Suspense fallback={null}>
+          <ServicesLink />
+        </Suspense>
         <Link href="/settings/password" className={buttonClass("secondary")}>
           {t.settings.changePassword}
         </Link>
@@ -35,6 +38,17 @@ async function InvitationsLink() {
   return (
     <Link href="/invitations" className={buttonClass("secondary")}>
       {t.settings.invitations}
+    </Link>
+  );
+}
+
+/** Личные быстрые кнопки — всем, кто работает в точках. */
+async function ServicesLink() {
+  const { current } = await getContext();
+  if (!current) return null;
+  return (
+    <Link href="/settings/services" className={buttonClass("secondary")}>
+      {t.settings.services}
     </Link>
   );
 }

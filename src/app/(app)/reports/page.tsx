@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { PendingReports } from "@/components/outbox";
 import { PeriodBar, ReportList } from "@/components/reports";
-import { PageTitle, Skeleton } from "@/components/ui";
+import { PageTitle, Skeleton, buttonClass } from "@/components/ui";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { todayInBishkek } from "@/lib/dates";
@@ -93,6 +93,12 @@ async function Reports({ searchParams }: { searchParams: PageProps<"/reports">["
         masters={members.map((m) => ({ id: m.user.id, name: m.user.name }))}
         paymentTypes={paymentTypes.map((p) => p.code)}
       />
+      <a
+        href={`/api/export?${new URLSearchParams({ ...periodQuery(period), org: current.organizationId, ...withoutFlag })}`}
+        className={buttonClass("secondary")}
+      >
+        {t.exportCsv.button}
+      </a>
       <ReportList
         reports={reports}
         dayTotals={totals}

@@ -35,7 +35,7 @@ export type ReportListItem = Prisma.ReportGetPayload<{ select: typeof reportList
 export const REPORTS_PAGE = 50;
 const MAX_REPORTS = 2000;
 
-function periodWhere(p: Period) {
+export function periodWhere(p: Period) {
   return { businessDate: { gte: dayToDbDate(p.from), lte: dayToDbDate(p.to) } };
 }
 
@@ -72,7 +72,7 @@ const FLAG_WHERE: Record<ReportFlag, Prisma.ReportWhereInput> = {
   deleted: { deletedAt: { not: null } },
 };
 
-function orgWhere(organizationId: string, period: Period, filters: OrgReportFilters): Prisma.ReportWhereInput {
+export function orgWhere(organizationId: string, period: Period, filters: OrgReportFilters): Prisma.ReportWhereInput {
   return {
     organizationId,
     ...periodWhere(period),

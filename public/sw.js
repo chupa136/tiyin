@@ -1,4 +1,4 @@
-// Service Worker BarberKassa (TZ 8). Без библиотек, только то, что нужно:
+// Service Worker Тыйын (TZ 8). Без библиотек, только то, что нужно:
 // - статика Next (/_next/static, иконки) — из кэша, она неизменна (в имени файла хэш);
 // - страницы — сначала сеть, без сети последняя сохранённая копия (её же видит офлайн-мастер);
 // - API, фото, POST — никогда не кэшируем: данные кассы только свежие, фото приватные.
@@ -51,12 +51,32 @@ async function networkFirstPage(event, url) {
     return res;
   } catch {
     return (
-      (await cache.match(event.request)) ??
-      (await cache.match(url.pathname, { ignoreSearch: true })) ??
+      (await cache.match(event.request, { ignoreVary: true })) ??
+      (await cache.match(url.pathname, { ignoreSearch: true, ignoreVary: true })) ??
       new Response(OFFLINE_HTML, { headers: { "Content-Type": "text/html; charset=utf-8" } })
     );
   }
 }
+
+// Страница просит заранее сохранить основные экраны, чтобы без сети они открывались с любой вкладки.
+// Редиректы (нет входа, смена пароля) не сохраняем — там мог бы оказаться чужой экран.
+self.addEventListener("message", (event) => {
+  if (!event.data || event.data.type !== "precache" || !Array.isArray(event.data.urls)) return;
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(PAGES_CACHE);
+      for (const path of event.data.urls) {
+        if (typeof path !== "string" || !path.startsWith("/")) continue;
+        try {
+          const res = await fetch(path, { credentials: "same-origin" });
+          if (res.ok && !res.redirected) await cache.put(path, res);
+        } catch {
+          // нет сети — попробуем при следующем открытии
+        }
+      }
+    })(),
+  );
+});
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;

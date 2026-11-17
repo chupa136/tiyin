@@ -1,4 +1,4 @@
-// Схема БД BarberKassa. Описание полей и правил — docs/TZ.md, раздел 4.
+// Схема БД Тыйын. Описание полей и правил — docs/TZ.md, раздел 4.
 
 generator client {
   provider = "prisma-client-js"
@@ -51,6 +51,8 @@ model User {
   reportsCreated      Report[]         @relation("ReportCreatedBy")
   revisions           ReportRevision[]
   adminLogs           AdminLog[]
+  cashCounts          CashCount[]
+  servicePrices       ServicePrice[]
 }
 
 model Session {
@@ -90,9 +92,10 @@ model Organization {
   createdAt          DateTime  @default(now())
   archivedAt         DateTime?
 
-  memberships Membership[]
-  invitations Invitation[]
-  reports     Report[]
+  memberships   Membership[]
+  invitations   Invitation[]
+  reports       Report[]
+  cashCounts    CashCount[]
 }
 
 model Membership {
@@ -204,4 +207,36 @@ model AdminLog {
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// Личные быстрые кнопки человека в форме отчёта (TZ 9, У1). Видит и меняет только он сам.
+model ServicePrice {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  name           String
+  /// В минимальных единицах (тыйыны / центы)
+  amount         Int
+  currency       String       @default("KGS")
+  sortOrder      Int          @default(0)
+  createdAt      DateTime     @default(now())
+
+  @@index([userId])
+}
+
+/// Сверка наличных: сколько реально в кассе за день, по валютам (TZ 9, У2).
+model CashCount {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  /// День по Бишкеку
+  businessDate   DateTime     @db.Date
+  currency       String
+  /// Посчитано в кассе, в минимальных единицах
+  counted        Int
+  countedById    String
+  countedBy      User         @relation(fields: [countedById], references: [id])
+  updatedAt      DateTime     @default(now()) @updatedAt
+
+  @@unique([organizationId, businessDate, currency])
 }

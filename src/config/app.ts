@@ -1,6 +1,6 @@
 // Константы приложения. Правила — docs/TZ.md.
 
-export const APP_NAME = "BarberKassa";
+export const APP_NAME = "Тыйын";
 
 /** Кыргызстан: UTC+6 круглый год, перехода на летнее время нет. */
 export const TIMEZONE = "Asia/Bishkek";

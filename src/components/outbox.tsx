@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOffline } from "next/offline";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Badge } from "@/components/ui";
 import { t } from "@/i18n";
-import { formatTime } from "@/lib/dates";
+import { formatDateTime, formatTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import {
   discard,
@@ -23,11 +23,13 @@ export function useOutbox(userId: string): OutboxItem[] {
   return useMemo(() => all.filter((i) => i.userId === userId), [all, userId]);
 }
 
-const RETRY_MS = 30_000;
+/** Пока есть что отправлять — пробовать так часто (запрос маленький; без сети падает сразу). */
+const RETRY_MS = 10_000;
 
 /**
- * Полоса под шапкой + фоновая отправка очереди: при открытии, при появлении сети,
- * раз в 30 с пока есть что отправлять (на iPhone нет фоновой синхронизации).
+ * Полоса под шапкой + фоновая отправка очереди: при открытии, при появлении сети, при возврате
+ * в приложение (iPhone замораживает свёрнутую страницу вместе с таймерами), и раз в 10 с, пока есть
+ * что отправлять. Фоновой синхронизации на iPhone нет.
  */
 export function OutboxSync({ userId }: { userId: string }) {
   const router = useRouter();
@@ -57,8 +59,19 @@ export function OutboxSync({ userId }: { userId: string }) {
 
   useEffect(() => {
     const onOnline = () => void sync();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void sync();
+    };
     window.addEventListener("online", onOnline);
-    return () => window.removeEventListener("online", onOnline);
+    window.addEventListener("focus", onOnline);
+    window.addEventListener("pageshow", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("focus", onOnline);
+      window.removeEventListener("pageshow", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- см. выше
   }, [userId]);
 
@@ -110,35 +123,84 @@ export function PendingReports({ userId, showMaster = false }: { userId: string;
       <h2 className="px-1 font-semibold">{t.outbox.title}</h2>
       <ul className="flex flex-col gap-2">
         {items.map((i) => (
-          <li
-            key={i.id}
-            className="flex flex-col gap-1 rounded-3xl border border-dashed border-warning/50 bg-surface px-4 py-3"
-          >
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm text-muted">
-                {formatTime(new Date(i.payload.deviceCreatedAt))} ·{" "}
-                {t.paymentTypes[i.payload.paymentType] ?? i.payload.paymentType} · {i.orgName}
-                {showMaster && <> · <span className="text-foreground">{i.masterName}</span></>}
-              </span>
-              <span className="tabular text-lg font-semibold">{formatMoney(i.payload.amount, i.payload.currency)}</span>
-            </div>
-            {i.payload.comment && <span className="truncate text-sm">{i.payload.comment}</span>}
-            <div className="flex flex-wrap items-center gap-2">
-              {i.rejected ? <Badge tone="danger">{t.outbox.rejectedBadge}</Badge> : <Badge tone="warning">⏳ {t.outbox.onPhone}</Badge>}
-              {i.photo && <Badge>📷 {t.photo.badge}</Badge>}
-              {i.rejected && (
-                <button
-                  type="button"
-                  className="ml-auto text-sm font-medium text-danger underline"
-                  onClick={() => window.confirm(t.outbox.discardConfirm) && void discard(i.id)}
-                >
-                  {t.outbox.discard}
-                </button>
-              )}
-            </div>
-          </li>
+          <PendingItem key={i.id} item={i} showMaster={showMaster} />
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Фото из очереди (Blob на телефоне) — ссылка живёт, пока элемент на экране. */
+function BlobImage({ blob, alt }: { blob: Blob; alt: string }) {
+  const ref = useRef<HTMLImageElement>(null);
+  // Ссылку ставим прямо в <img>, без состояния: blob: URL живёт, пока картинка на экране
+  useEffect(() => {
+    const u = URL.createObjectURL(blob);
+    if (ref.current) ref.current.src = u;
+    return () => URL.revokeObjectURL(u);
+  }, [blob]);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- локальный blob: URL, next/image тут не нужен
+    <img ref={ref} alt={alt} className="max-h-96 w-full rounded-2xl bg-surface-2 object-contain" />
+  );
+}
+
+/** Неотправленный отчёт: нажатие раскрывает подробности и фото — смотреть можно, не дожидаясь сети. */
+function PendingItem({ item: i, showMaster }: { item: OutboxItem; showMaster: boolean }) {
+  const [open, setOpen] = useState(false);
+  const created = new Date(i.payload.deviceCreatedAt);
+  return (
+    <li className="flex flex-col gap-2 rounded-3xl border border-dashed border-warning/50 bg-surface px-4 py-3">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex flex-col gap-1 text-left transition active:scale-[0.98]"
+      >
+        <div className="flex w-full items-baseline justify-between gap-3">
+          <span className="text-sm text-muted">
+            {formatTime(created)} · {t.paymentTypes[i.payload.paymentType] ?? i.payload.paymentType} · {i.orgName}
+            {showMaster && <> · <span className="text-foreground">{i.masterName}</span></>}
+          </span>
+          <span className="tabular text-lg font-semibold">{formatMoney(i.payload.amount, i.payload.currency)}</span>
+        </div>
+        {!open && i.payload.comment && <span className="truncate text-sm">{i.payload.comment}</span>}
+        <div className="flex flex-wrap items-center gap-2">
+          {i.rejected ? <Badge tone="danger">{t.outbox.rejectedBadge}</Badge> : <Badge tone="warning">⏳ {t.outbox.onPhone}</Badge>}
+          {i.photo && <Badge>📷 {t.photo.badge}</Badge>}
+          <span className="ml-auto text-sm font-medium text-accent">{open ? t.outbox.hide : t.outbox.details}</span>
+        </div>
+      </button>
+
+      {open && (
+        <div className="flex flex-col gap-2 border-t border-border pt-2 text-sm">
+          <div className="flex justify-between gap-3">
+            <span className="text-muted">{t.outbox.createdAt}</span>
+            <span>{formatDateTime(created)}</span>
+          </div>
+          <div className="flex justify-between gap-3">
+            <span className="text-muted">{t.outbox.master}</span>
+            <span>{i.masterName}</span>
+          </div>
+          {i.payload.comment && (
+            <div className="flex flex-col gap-0.5">
+              <span className="text-muted">{t.outbox.comment}</span>
+              <span className="whitespace-pre-wrap break-words">{i.payload.comment}</span>
+            </div>
+          )}
+          {i.photo ? <BlobImage blob={i.photo} alt={t.photo.badge} /> : <span className="text-muted">{t.outbox.noPhoto}</span>}
+        </div>
+      )}
+
+      {i.rejected && (
+        <button
+          type="button"
+          className="self-end text-sm font-medium text-danger underline"
+          onClick={() => window.confirm(t.outbox.discardConfirm) && void discard(i.id)}
+        >
+          {t.outbox.discard}
+        </button>
+      )}
+    </li>
   );
 }

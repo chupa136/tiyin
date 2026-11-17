@@ -50,3 +50,15 @@ describe("amountToInput", () => {
     expect(amountToInput(150005)).toBe("1500.05");
   });
 });
+
+import { parseAmountOrZero } from "./money";
+describe("parseAmountOrZero", () => {
+  it("ноль допустим, мусор и отрицательное — нет", () => {
+    expect(parseAmountOrZero("0")).toBe(0);
+    expect(parseAmountOrZero("0,00")).toBe(0);
+    expect(parseAmountOrZero("1 200")).toBe(120000);
+    expect(parseAmountOrZero("")).toBeNull();
+    expect(parseAmountOrZero("-5")).toBeNull();
+    expect(parseAmountOrZero("abc")).toBeNull();
+  });
+});

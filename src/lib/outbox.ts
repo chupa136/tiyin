@@ -60,6 +60,7 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
   });
 }
 
+const getOne = (id: string) => tx<OutboxItem | undefined>("readonly", (s) => s.get(id) as IDBRequest<OutboxItem | undefined>);
 const getAll = () => tx<OutboxItem[]>("readonly", (s) => s.getAll() as IDBRequest<OutboxItem[]>);
 const put = (item: OutboxItem) => tx("readwrite", (s) => s.put(item));
 const del = (id: string) => tx("readwrite", (s) => s.delete(id));
@@ -142,6 +143,10 @@ async function sendOne(item: OutboxItem): Promise<SendResult> {
   return "sent";
 }
 
+/** Паузы перед повтором одного отчёта внутри одной отправки. */
+const RETRY_DELAYS_MS = [1500, 4000];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 let flushing: Promise<Map<string, SendResult>> | null = null;
 
 /**
@@ -158,7 +163,13 @@ export function flushOutbox(userId: string): Promise<Map<string, SendResult>> {
         .filter((i) => i.userId === userId && !i.rejected)
         .sort((a, b) => a.createdAt - b.createdAt);
       for (const item of items) {
-        const r = await sendOne(item);
+        let r = await sendOne(item);
+        // Сеть только что вернулась (iPhone сообщает «online» раньше, чем она реально работает) —
+        // пара повторов с паузой, прежде чем бросить очередь до следующего раза.
+        for (let attempt = 0; r === "pending" && attempt < RETRY_DELAYS_MS.length; attempt++) {
+          await sleep(RETRY_DELAYS_MS[attempt]);
+          r = await sendOne((await getOne(item.id)) ?? item);
+        }
         results.set(item.id, r);
         if (r === "pending" || r === "unauthorized") break;
       }

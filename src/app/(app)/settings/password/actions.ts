@@ -1,13 +1,12 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { PASSWORD_MIN_LENGTH } from "@/config/app";
 import { t } from "@/i18n";
 import { destroyOtherSessions, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 
-export type PasswordState = { error?: string };
+export type PasswordState = { error?: string; ok?: boolean };
 
 export async function changePasswordAction(_prev: PasswordState, formData: FormData): Promise<PasswordState> {
   const user = await requireUser({ allowMustChange: true });
@@ -27,5 +26,7 @@ export async function changePasswordAction(_prev: PasswordState, formData: FormD
     data: { passwordHash: await hashPassword(next), mustChangePassword: false },
   });
   await destroyOtherSessions(user.id);
-  redirect("/");
+  // Без redirect(): переход внутри приложения брал из клиентского кэша старый ответ «/» → «/settings/password»,
+  // и человек оставался на той же странице. Форма сама делает полную перезагрузку на «/».
+  return { ok: true };
 }

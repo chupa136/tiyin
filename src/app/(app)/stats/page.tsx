@@ -3,10 +3,12 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { HeroTotals, PeriodBar, TotalsLines, bucketLabel } from "@/components/reports";
 import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
+import { CashCheck } from "./cash-check";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { todayInBishkek } from "@/lib/dates";
 import { bucketQuery, isMonthly, periodFromParams, periodQuery, type Period } from "@/lib/period";
+import { cashForDay } from "@/lib/cash";
 import { isManagerial } from "@/lib/permissions";
 import { myStats, orgStats } from "@/lib/queries";
 import type { TotalsRow } from "@/lib/report-rules";
@@ -89,6 +91,9 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["sear
     ? await orgStats(ownerOrgs, period, "org")
     : await orgStats([current.organizationId], period, "master");
 
+  // Сверка наличных — для одного дня одной точки
+  const cashRows = !all && period.from === period.to ? await cashForDay(current.organizationId, period.from) : null;
+
   const tab = (active: boolean) =>
     `flex-1 rounded-full py-2 text-center text-sm font-medium transition ${active ? "bg-surface text-accent shadow-card" : "text-muted"}`;
 
@@ -143,6 +148,8 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["sear
       )}
 
       <DaysSection days={stats.days} period={period} params={scope} />
+
+      {cashRows && <CashCheck day={period.from} rows={cashRows} />}
     </>
   );
 }

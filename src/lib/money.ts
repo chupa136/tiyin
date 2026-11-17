@@ -62,3 +62,9 @@ export function amountToInput(minor: number): string {
   const frac = minor % 100;
   return frac ? `${Math.floor(minor / 100)}.${String(frac).padStart(2, "0")}` : String(minor / 100);
 }
+
+/** Как parseAmount, но ноль допустим (сверка наличных: в кассе может быть 0). Пусто/мусор → null. */
+export function parseAmountOrZero(input: string): number | null {
+  if (/^[\s ]*0+([.,]0{1,2})?[\s ]*$/.test(input)) return 0;
+  return parseAmount(input);
+}
