@@ -16,6 +16,36 @@ function offlineHardNav(e: MouseEvent<HTMLAnchorElement>, href: string) {
   }
 }
 
+/**
+ * Главная кнопка «Новый»: чек с зубчатым низом и плюсом — та же форма, что у иконки приложения
+ * («добавить чек»). Небольшая, чуть выше линии меню; при нажатии слегка «вжимается».
+ */
+function ReceiptPlus({ active }: { active: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 48 54"
+      aria-hidden
+      className={`h-[50px] w-[44px] drop-shadow-[0_4px_10px_rgb(13_148_136/0.35)] transition group-active:scale-90 ${
+        active ? "" : "opacity-95"
+      }`}
+    >
+      <defs>
+        <linearGradient id="receipt-plus-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#14b8a6" />
+          <stop offset="60%" stopColor="#0f766e" />
+          <stop offset="100%" stopColor="#115e59" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M10 1h28a9 9 0 0 1 9 9v38l-5.75-3.5L35.5 48l-5.75-3.5L24 48l-5.75-3.5L12.5 48l-5.75-3.5L1 48V10a9 9 0 0 1 9-9z"
+        fill="url(#receipt-plus-bg)"
+        strokeLinejoin="round"
+      />
+      <path d="M24 13v20M14 23h20" stroke="white" strokeWidth={3.4} strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function BottomNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   // Самый точный пункт: «Быстрые» (/settings/services) не должен подсвечивать ещё и «Ещё» (/settings)
@@ -36,11 +66,9 @@ export function BottomNav({ items }: { items: NavItem[] }) {
                   aria-label={item.label}
                   aria-current={active ? "page" : undefined}
                   onClick={(e) => offlineHardNav(e, item.href)}
-                  className="-mt-6 flex select-none flex-col items-center gap-1 text-[11px] font-semibold text-accent transition active:scale-95"
+                  className="group -mt-3 flex select-none flex-col items-center gap-0.5 text-[11px] font-semibold text-accent"
                 >
-                  <span className="flex size-16 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-accent/30 ring-4 ring-background">
-                    <Icon name={item.icon} className="size-8" strokeWidth={2.4} />
-                  </span>
+                  <ReceiptPlus active={active} />
                   {item.label}
                 </Link>
               </li>

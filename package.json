@@ -17,6 +17,7 @@
     "postinstall": "prisma generate",
     "photos:maintain": "tsx scripts/photo-maintenance.ts",
     "reset-password": "tsx scripts/reset-password.ts",
+    "create-admin": "tsx scripts/create-admin.ts",
     "db:backup": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/backup-db.ps1"
   },
   "dependencies": {
