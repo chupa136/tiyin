@@ -1,9 +1,14 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { Icon } from "@/components/icons";
 import { OutboxSync } from "@/components/outbox";
 import { APP_NAME } from "@/config/app";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
+import { formatDay, todayInBishkek } from "@/lib/dates";
+import { unreadCount } from "@/lib/notifications";
 import { isManagerial } from "@/lib/permissions";
+import { subscriptionStatus } from "@/lib/subscription";
 import { AccountMenu } from "./account-menu";
 import { BottomNav, type NavItem } from "./bottom-nav";
 import { OrgSwitcher } from "./org-switcher";
@@ -17,6 +22,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <HeaderContent />
         </Suspense>
       </header>
+      <Suspense fallback={null}>
+        <SubscriptionBanner />
+      </Suspense>
       <Suspense fallback={null}>
         <Outbox />
       </Suspense>
@@ -34,6 +42,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
 async function HeaderContent() {
   const { user, memberships, current } = await getContext(true);
+  const showBell = !user.isAdmin && !user.mustChangePassword;
+  const unread = showBell ? await unreadCount(user.id) : 0;
 
   return (
     <>
@@ -45,13 +55,61 @@ async function HeaderContent() {
       ) : (
         <span className="truncate text-lg font-bold tracking-tight">{current?.orgName ?? APP_NAME}</span>
       )}
-      <AccountMenu
-        name={user.name}
-        login={user.login}
-        isAdmin={user.isAdmin}
-        roleLabel={current ? t.roles[current.role] : user.isAdmin ? t.roles.ADMIN : ""}
-      />
+      <div className="flex shrink-0 items-center gap-1">
+        {showBell && <Bell count={unread} />}
+        <AccountMenu
+          name={user.name}
+          login={user.login}
+          isAdmin={user.isAdmin}
+          roleLabel={current ? t.roles[current.role] : user.isAdmin ? t.roles.ADMIN : ""}
+        />
+      </div>
     </>
+  );
+}
+
+/** Колокольчик: уведомления от админа, цифра — сколько непрочитанных. */
+function Bell({ count }: { count: number }) {
+  return (
+    <Link
+      href="/notifications"
+      aria-label={count ? `${t.notifications.bell}. ${t.notifications.unread(count)}` : t.notifications.bell}
+      className="relative flex size-10 items-center justify-center rounded-full text-muted transition active:scale-90 active:bg-surface-2"
+    >
+      <Icon name="bell" className="size-[22px]" />
+      {count > 0 && (
+        <span className="tabular absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white">
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/**
+ * Подписка: владельцу и управляющему — жёлтая полоса за неделю до конца, красная после.
+ * Приложение при этом работает как обычно (решение пользователя: не блокировать).
+ */
+async function SubscriptionBanner() {
+  const { current } = await getContext(true);
+  if (!current || !isManagerial(current.role)) return null;
+  const s = subscriptionStatus(current.paidUntil, todayInBishkek());
+  if (s.kind === "none" || s.kind === "ok") return null;
+  const expired = s.kind === "expired";
+  const text = expired
+    ? t.subscription.expired(formatDay(s.until))
+    : s.daysLeft === 1
+      ? t.subscription.lastDay(formatDay(s.until))
+      : t.subscription.soon(s.daysLeft, formatDay(s.until));
+  return (
+    <div className="px-4 pt-3">
+      <div
+        role="alert"
+        className={`rounded-2xl px-3 py-2 text-sm font-medium ${expired ? "border border-danger/50 bg-danger/15 font-semibold text-danger" : "bg-warning/15 text-warning"}`}
+      >
+        {text} {t.subscription.contact}
+      </div>
+    </div>
   );
 }
 

@@ -53,6 +53,10 @@ model User {
   adminLogs           AdminLog[]
   cashCounts          CashCount[]
   servicePrices       ServicePrice[]
+  payRates            PayRate[]                @relation("PayRateUser")
+  payRatesCreated     PayRate[]                @relation("PayRateCreatedBy")
+  notificationsSent   Notification[]
+  notifications       NotificationRecipient[]
 }
 
 model Session {
@@ -73,6 +77,8 @@ model Business {
   owner     User     @relation(fields: [ownerId], references: [id])
   /// Заблокирован админом: все его точки недоступны сотрудникам. Данные остаются.
   blockedAt DateTime?
+  /// Подписка оплачена по этот день включительно (null — не ведётся). После — приложение работает, но с красной полосой.
+  paidUntil DateTime? @db.Date
   createdAt DateTime @default(now())
 
   organizations Organization[]
@@ -96,6 +102,7 @@ model Organization {
   invitations   Invitation[]
   reports       Report[]
   cashCounts    CashCount[]
+  payRates      PayRate[]
 }
 
 model Membership {
@@ -239,4 +246,65 @@ model CashCount {
   updatedAt      DateTime     @default(now()) @updatedAt
 
   @@unique([organizationId, businessDate, currency])
+}
+
+enum PercentBase {
+  /// От выручки своих клиентов
+  OWN
+  /// От выручки всей точки (обычно — управляющему)
+  ORG
+}
+
+/// Ставка зарплаты (видит и меняет только владелец). userId = null — ставка точки «для всех»;
+/// с userId — своя ставка человека (useDefault = true — снова «как у всех»).
+/// Любые части складываются: % + за клиента + за смену + оклад. Новая ставка действует с effectiveFrom —
+/// прошлые дни считаются по старой, история не теряется.
+model PayRate {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  userId         String?
+  user           User?        @relation("PayRateUser", fields: [userId], references: [id])
+  useDefault     Boolean      @default(false)
+  /// Процент в сотых долях: 3050 = 30,5 %
+  percentBp      Int          @default(0)
+  percentBase    PercentBase  @default(OWN)
+  /// В минимальных единицах сома
+  perClient      Int          @default(0)
+  perShift       Int          @default(0)
+  perMonth       Int          @default(0)
+  effectiveFrom  DateTime     @db.Date
+  createdById    String
+  createdBy      User         @relation("PayRateCreatedBy", fields: [createdById], references: [id])
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, effectiveFrom])
+}
+
+/// Уведомление от админа. Получатели определяются в момент отправки.
+model Notification {
+  id          String                  @id @default(cuid())
+  title       String
+  body        String
+  createdById String
+  createdBy   User                    @relation(fields: [createdById], references: [id])
+  /// Кому — словами, для истории в админке («Всем мастерам», «Центр: 3 человека»)
+  audience    String
+  createdAt   DateTime                @default(now())
+
+  recipients NotificationRecipient[]
+
+  @@index([createdAt])
+}
+
+model NotificationRecipient {
+  id             String       @id @default(cuid())
+  notificationId String
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  readAt         DateTime?
+
+  @@unique([notificationId, userId])
+  @@index([userId, readAt])
 }

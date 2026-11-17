@@ -18,10 +18,12 @@ export default function LoginPage() {
         <h1 className="mt-1 text-muted">{t.login.title}</h1>
       </div>
       <Card>
-        <Suspense fallback={<LoginForm />}>
+        {/* Проверка «уже вошёл» — отдельно и без заглушки-формы: раньше форма была и заглушкой, и содержимым,
+            и на медленном интернете введённый логин стирался, когда одна форма подменяла другую. */}
+        <Suspense fallback={null}>
           <RedirectIfLoggedIn />
-          <LoginForm />
         </Suspense>
+        <LoginForm />
       </Card>
     </main>
   );

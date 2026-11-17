@@ -17,6 +17,7 @@ export default function SettingsPage() {
       </Suspense>
       <div className="flex flex-col gap-2">
         <Suspense fallback={null}>
+          <PayrollLink />
           <ServicesLink />
         </Suspense>
         <Link href="/settings/password" className={buttonClass("secondary")}>
@@ -38,6 +39,17 @@ async function InvitationsLink() {
   return (
     <Link href="/invitations" className={buttonClass("secondary")}>
       {t.settings.invitations}
+    </Link>
+  );
+}
+
+/** Зарплата — только владельцу текущей точки. */
+async function PayrollLink() {
+  const { current } = await getContext();
+  if (current?.role !== "OWNER") return null;
+  return (
+    <Link href="/payroll" className={buttonClass("secondary")}>
+      {t.settings.payroll}
     </Link>
   );
 }

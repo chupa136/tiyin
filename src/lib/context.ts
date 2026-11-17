@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { Role } from "@prisma/client";
 import { requireUser, type CurrentUser } from "@/lib/auth";
+import { dbDateToDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/permissions";
 
@@ -12,6 +13,8 @@ export type OrgMembership = {
   role: Role;
   largeAmountKgs: number;
   largeAmountUsd: number;
+  /** Подписка барбершопа оплачена по этот день (null — срок не ведётся). */
+  paidUntil: string | null;
 };
 
 export type AppContext = {
@@ -30,7 +33,9 @@ const loadMemberships = cache(async (userId: string): Promise<OrgMembership[]> =
     select: {
       organizationId: true,
       role: true,
-      organization: { select: { name: true, businessId: true, largeAmountKgs: true, largeAmountUsd: true } },
+      organization: {
+        select: { name: true, businessId: true, largeAmountKgs: true, largeAmountUsd: true, business: { select: { paidUntil: true } } },
+      },
     },
     orderBy: { organization: { name: "asc" } },
   });
@@ -42,6 +47,7 @@ const loadMemberships = cache(async (userId: string): Promise<OrgMembership[]> =
     role: m.role,
     largeAmountKgs: m.organization.largeAmountKgs,
     largeAmountUsd: m.organization.largeAmountUsd,
+    paidUntil: m.organization.business.paidUntil ? dbDateToDay(m.organization.business.paidUntil) : null,
   }));
 });
 

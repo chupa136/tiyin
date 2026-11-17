@@ -1,0 +1,49 @@
+// Общие шаги для браузерных тестов.
+import { expect, type Page } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
+import sharp from "sharp";
+
+export const PASSWORD = "demo123"; // пароль всех пользователей сида
+
+// Тестовая база — та же, что у сервера тестов (scripts/e2e-server.mjs)
+export const db = new PrismaClient({
+  datasourceUrl: `postgresql://barber:barber_local_dev@localhost:5433/barber_kassa_e2e?schema=public`,
+});
+
+/** Вход через форму, как человек. */
+export async function login(page: Page, loginName: string, password = PASSWORD) {
+  await page.goto("/login");
+  await page.getByLabel("Логин").fill(loginName);
+  await page.getByLabel("Пароль").fill(password);
+  await page.getByRole("button", { name: "Войти" }).click();
+}
+
+/** Выход через меню «Ещё». */
+export async function logout(page: Page) {
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Выйти" }).click();
+  await expect(page).toHaveURL(/\/login/);
+}
+
+/** Окна confirm() («Сохранить без фото?», «Точно 150 000 сом?») — соглашаемся. */
+export function acceptDialogs(page: Page) {
+  page.on("dialog", (d) => void d.accept());
+}
+
+/** Большое «фото чека» как с камеры телефона (4000×3000, несколько МБ) — проверить сжатие. */
+export async function bigPhoto(): Promise<Buffer> {
+  const w = 4000;
+  const h = 3000;
+  // Шум, а не однотонная заливка: такой JPEG весит как настоящее фото
+  const raw = Buffer.alloc(w * h * 3);
+  for (let i = 0; i < raw.length; i++) raw[i] = (i * 2654435761) >>> 24;
+  return sharp(raw, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 95 }).toBuffer();
+}
+
+export async function userId(loginName: string) {
+  return (await db.user.findUniqueOrThrow({ where: { login: loginName }, select: { id: true } })).id;
+}
+
+export async function orgId(name: string) {
+  return (await db.organization.findFirstOrThrow({ where: { name }, select: { id: true } })).id;
+}

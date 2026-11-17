@@ -8,11 +8,14 @@ import { Button, ErrorText, Field, Input, SuccessText } from "@/components/ui";
 import { t } from "@/i18n";
 import { Credentials } from "../(app)/team/team-forms";
 import {
+  adminAddMemberAction,
   adminResetPasswordAction,
   createBusinessAction,
   createOrgAction,
   resetPasswordByIdAction,
   setRoleAction,
+  setSubscriptionAction,
+  type AddMemberState,
   type AdminState,
   type CreateBusinessState,
 } from "./actions";
@@ -172,6 +175,145 @@ export function AdminHeaderActions() {
           {open === "business" ? <CreateBusinessForm /> : <ResetPasswordForm />}
         </div>
       </LazyDialog>
+    </div>
+  );
+}
+
+const chipBtn = "rounded-xl border px-2.5 py-1 text-xs font-medium transition active:scale-95 disabled:opacity-50";
+
+/** Подписка барбершопа: статус + «+1 месяц», «+1 год», своя дата, «не вести». */
+export function SubscriptionControls({
+  businessId,
+  statusText,
+  tone,
+}: {
+  businessId: string;
+  statusText: string;
+  tone: "ok" | "warn" | "bad" | "none";
+}) {
+  const [pending, start] = useTransition();
+  const [dateOpen, setDateOpen] = useState(false);
+  const [date, setDate] = useState("");
+  const [error, setError] = useState<string>();
+  const run = (mode: "month" | "year" | "date" | "clear", d?: string) =>
+    start(async () => {
+      const r = await setSubscriptionAction(businessId, mode, d);
+      setError(r.error);
+      if (!r.error) setDateOpen(false);
+    });
+  const color = { ok: "text-accent", warn: "text-warning", bad: "font-semibold text-danger", none: "text-muted" }[tone];
+
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl bg-surface-2 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="font-medium">{t.admin.subscription}:</span>
+        <span className={color}>{statusText}</span>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        <button type="button" disabled={pending} onClick={() => run("month")} className={`${chipBtn} border-accent/30 text-accent hover:bg-accent/5`}>
+          {t.admin.subMonth}
+        </button>
+        <button type="button" disabled={pending} onClick={() => run("year")} className={`${chipBtn} border-accent/30 text-accent hover:bg-accent/5`}>
+          {t.admin.subYear}
+        </button>
+        <button type="button" disabled={pending} onClick={() => setDateOpen((v) => !v)} className={`${chipBtn} border-border hover:bg-surface`}>
+          {t.admin.subDate}
+        </button>
+        {tone !== "none" && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => window.confirm(t.admin.subConfirmClear) && run("clear")}
+            className={`${chipBtn} border-border text-muted hover:bg-surface`}
+          >
+            {t.admin.subClear}
+          </button>
+        )}
+      </div>
+      {dateOpen && (
+        <div className="flex gap-2">
+          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t.admin.subDate} className="min-h-10" />
+          <Button type="button" variant="secondary" disabled={pending || !date} onClick={() => run("date", date)} className="min-h-10 shrink-0 text-sm">
+            {t.admin.subSave}
+          </Button>
+        </div>
+      )}
+      <ErrorText>{error}</ErrorText>
+    </div>
+  );
+}
+
+/** «Добавить сотрудника» в точку — окно с формой: имя, логин, роль. */
+export function AddMemberButton({ orgId, orgName }: { orgId: string; orgName: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={`${chipBtn} border-accent/30 text-accent hover:bg-accent/5`}>
+        + {t.admin.addMember}
+      </button>
+      <LazyDialog open={open} onClose={() => setOpen(false)}>
+        <AddMemberForm orgId={orgId} orgName={orgName} onClose={() => setOpen(false)} />
+      </LazyDialog>
+    </>
+  );
+}
+
+function AddMemberForm({ orgId, orgName, onClose }: { orgId: string; orgName: string; onClose: () => void }) {
+  const [state, action, pending] = useActionState<AddMemberState, FormData>(adminAddMemberAction.bind(null, orgId), {});
+  const [role, setRole] = useState<"MASTER" | "MANAGER">("MASTER");
+  const done = !!state.created || !!state.invited;
+  return (
+    <div className="flex flex-col gap-3 p-5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">
+          {t.admin.addMember} · {orgName}
+        </h2>
+        <button type="button" onClick={onClose} aria-label={t.common.cancel} className="text-2xl leading-none text-muted">
+          ×
+        </button>
+      </div>
+      {state.created ? (
+        <>
+          <SuccessText>{t.admin.memberCreated}</SuccessText>
+          <Credentials login={state.created.login} password={state.created.password} />
+        </>
+      ) : state.invited ? (
+        <SuccessText>{t.admin.memberInvited}</SuccessText>
+      ) : (
+        <form action={action} className="flex flex-col gap-3">
+          <p className="text-sm text-muted">{t.admin.addMemberHint}</p>
+          <Field label={t.team.name}>
+            <Input name="name" />
+          </Field>
+          <Field label={t.team.login} hint={t.team.loginHint}>
+            <Input name="login" required {...loginInput} />
+          </Field>
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1" role="radiogroup" aria-label={t.team.role}>
+            {(["MASTER", "MANAGER"] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                role="radio"
+                aria-checked={role === r}
+                onClick={() => setRole(r)}
+                className={`min-h-10 rounded-xl text-sm font-semibold transition ${role === r ? "bg-surface text-accent shadow-card" : "text-muted"}`}
+              >
+                {t.roles[r]}
+              </button>
+            ))}
+          </div>
+          <input type="hidden" name="role" value={role} />
+          <ErrorText>{state.error}</ErrorText>
+          <Button type="submit" disabled={pending}>
+            {pending ? t.common.loading : t.team.create}
+          </Button>
+        </form>
+      )}
+      {done && (
+        <Button type="button" variant="secondary" onClick={onClose}>
+          {t.common.back}
+        </Button>
+      )}
     </div>
   );
 }

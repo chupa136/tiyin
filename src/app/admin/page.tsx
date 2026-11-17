@@ -5,7 +5,7 @@ import { TotalsLines } from "@/components/reports";
 import { Badge, Card, Skeleton } from "@/components/ui";
 import { t } from "@/i18n";
 import { adminKpis, adminTree, requireAdmin, type TreeBusiness, type TreeMember, type TreeOrg } from "@/lib/admin";
-import { todayInBishkek } from "@/lib/dates";
+import { formatDay, todayInBishkek } from "@/lib/dates";
 import { formatMoney, sortCurrencies } from "@/lib/money";
 import {
   deleteBusinessAction,
@@ -17,7 +17,8 @@ import {
   setOrgBlockedAction,
   setUserBlockedAction,
 } from "./actions";
-import { AddOrgForm, AdminHeaderActions, ResetPasswordButton, RoleSelect } from "./admin-forms";
+import { subscriptionStatus } from "@/lib/subscription";
+import { AddMemberButton, AddOrgForm, AdminHeaderActions, ResetPasswordButton, RoleSelect, SubscriptionControls } from "./admin-forms";
 
 export default function AdminPage() {
   return (
@@ -64,6 +65,7 @@ async function Overview() {
         <Tile label={t.admin.kpi.orgs} value={kpi.orgs} />
         <Tile label={t.admin.kpi.duplicates} value={kpi.duplicates} tone={kpi.duplicates ? "warning" : undefined} />
         <Tile label={t.admin.kpi.late} value={kpi.late} tone={kpi.late ? "warning" : undefined} />
+        <Tile label={t.admin.kpiUnpaid} value={kpi.unpaid} tone={kpi.unpaid ? "danger" : undefined} />
         <Tile label={t.admin.kpi.users} value={`${kpi.users}${kpi.blockedUsers ? ` / ${kpi.blockedUsers}🔒` : ""}`} />
       </div>
 
@@ -76,6 +78,14 @@ async function Overview() {
       </section>
     </>
   );
+}
+
+/** Статус подписки словами и цветом для карточки барбершопа. */
+function subscriptionView(paidUntil: string | null): { statusText: string; tone: "ok" | "warn" | "bad" | "none" } {
+  const s = subscriptionStatus(paidUntil, todayInBishkek());
+  if (s.kind === "none") return { statusText: t.admin.subNone, tone: "none" };
+  if (s.kind === "expired") return { statusText: t.admin.subExpired(formatDay(s.until), s.daysOverdue), tone: "bad" };
+  return { statusText: t.admin.subUntil(formatDay(s.until), s.daysLeft), tone: s.kind === "soon" ? "warn" : "ok" };
 }
 
 function BusinessCard({ b, adminId }: { b: TreeBusiness; adminId: string }) {
@@ -122,6 +132,8 @@ function BusinessCard({ b, adminId }: { b: TreeBusiness; adminId: string }) {
         </div>
       </div>
 
+      <SubscriptionControls businessId={b.id} {...subscriptionView(b.paidUntil)} />
+
       <div className="flex flex-col gap-2">
         {b.orgs.map((o) => (
           <OrgRow key={o.id} o={o} adminId={adminId} />
@@ -159,6 +171,7 @@ function OrgRow({ o, adminId }: { o: TreeOrg; adminId: string }) {
           <Link href={`/admin/reports?org=${o.id}`} className="rounded-xl border border-accent/30 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/5">
             {t.admin.openReports}
           </Link>
+          <AddMemberButton orgId={o.id} orgName={o.name} />
           <RenameAction current={o.name} run={renameAction.bind(null, "org", o.id)} />
           <ConfirmAction
             label={o.blocked ? t.admin.unblock : t.admin.block}

@@ -1,16 +1,19 @@
-// Экспорт отчётов точки в CSV (TZ 9, У3). Только владелец/управляющий этой точки (и админ).
+// Экспорт отчётов точки в Excel (.xlsx) (TZ 9, У3). Только владелец/управляющий этой точки (и админ).
+// Настоящий .xlsx, а не CSV: на iPhone открывается таблицей, в Excel — ширины колонок, шапка, фильтр, суммы числами.
 import { NextResponse } from "next/server";
 import { t } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
-import { buildCsv, csvAmount } from "@/lib/csv";
-import { businessDayOf, dbDateToDay, formatTime, todayInBishkek } from "@/lib/dates";
+import { dbDateToDay, formatTime, todayInBishkek } from "@/lib/dates";
 import { db } from "@/lib/db";
+import { sortCurrencies } from "@/lib/money";
 import { periodFromParams } from "@/lib/period";
 import { canViewOrg } from "@/lib/permissions";
 import { orgWhere } from "@/lib/queries";
 import { loadActor } from "@/lib/reports";
+import { buildXlsx, type XlsxCell } from "@/lib/xlsx";
 
 const MAX_ROWS = 100_000;
+const YES = "да";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -44,39 +47,70 @@ export async function GET(request: Request) {
       duplicateOfId: true,
       duplicateDismissed: true,
       version: true,
-      master: { select: { name: true } },
-      createdBy: { select: { name: true } },
       masterId: true,
       createdById: true,
+      master: { select: { name: true } },
+      createdBy: { select: { name: true } },
     },
     orderBy: [{ businessDate: "asc" }, { deviceCreatedAt: "asc" }],
     take: MAX_ROWS,
   });
 
-  const yes = "да";
-  const csv = buildCsv(
-    ["Дата", "Время", "Мастер", "Внёс", "Сумма", "Валюта", "Тип оплаты", "Комментарий", "Фото", "Отправлен позже", "Возможный дубль", "Изменён"],
-    rows.map((r) => [
-      dbDateToDay(r.businessDate),
+  // Итоги внизу: по каждой валюте — всего и по типам оплаты (валюты не складываем)
+  const sums = new Map<string, Map<string, number>>();
+  for (const r of rows) {
+    const byType = sums.get(r.currency) ?? new Map<string, number>();
+    byType.set(r.paymentTypeCode, (byType.get(r.paymentTypeCode) ?? 0) + r.amount);
+    sums.set(r.currency, byType);
+  }
+  const footer: XlsxCell[][] = [];
+  for (const currency of sortCurrencies([...sums.keys()])) {
+    const byType = sums.get(currency)!;
+    const total = [...byType.values()].reduce((a, b) => a + b, 0);
+    footer.push(["", "", { bold: t.common.total }, "", { money: total }, currency]);
+    for (const [type, sum] of [...byType.entries()].sort()) {
+      footer.push(["", "", `  ${t.paymentTypes[type] ?? type}`, "", { money: sum }, currency]);
+    }
+  }
+
+  const file = buildXlsx({
+    name: org.name,
+    columns: [
+      { header: "Дата", width: 11 },
+      { header: "Время", width: 7 },
+      { header: "Мастер", width: 16 },
+      { header: "Внёс", width: 14 },
+      { header: "Сумма", width: 12 },
+      { header: "Валюта", width: 8 },
+      { header: "Тип оплаты", width: 11 },
+      { header: "Комментарий", width: 32 },
+      { header: "Фото", width: 6 },
+      { header: "Отправлен позже", width: 9 },
+      { header: "Возможный дубль", width: 9 },
+      { header: "Изменён", width: 9 },
+    ],
+    rows: rows.map((r) => [
+      { date: dbDateToDay(r.businessDate) },
       formatTime(r.deviceCreatedAt),
       r.master.name,
       r.createdById === r.masterId ? "" : r.createdBy.name,
-      csvAmount(r.amount),
+      { money: r.amount },
       r.currency,
       t.paymentTypes[r.paymentTypeCode] ?? r.paymentTypeCode,
       r.comment,
-      r.photoPath ? yes : "",
-      r.isLate ? yes : "",
-      r.duplicateOfId && !r.duplicateDismissed ? yes : "",
-      r.version > 1 ? yes : "",
+      r.photoPath ? YES : "",
+      r.isLate ? YES : "",
+      r.duplicateOfId && !r.duplicateDismissed ? YES : "",
+      r.version > 1 ? YES : "",
     ]),
-  );
+    footer,
+  });
 
-  const stamp = businessDayOf(new Date());
-  return new NextResponse(csv, {
+  const name = period.from === period.to ? period.from : `${period.from}_${period.to}`;
+  return new NextResponse(new Uint8Array(file), {
     headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="tyiyn_${period.from}_${period.to}_${stamp}.csv"`,
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename="tyiyn_${name}.xlsx"`,
       "Cache-Control": "no-store",
     },
   });

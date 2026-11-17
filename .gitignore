@@ -47,3 +47,7 @@ next-env.d.ts
 # локальные бинарники (cloudflared), не коммитим
 /tools/
 /backups/
+
+# браузерные тесты: видео, отчёты
+/e2e-report/
+/e2e-results/

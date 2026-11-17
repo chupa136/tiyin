@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { PendingReports } from "@/components/outbox";
 import { PeriodBar, ReportList } from "@/components/reports";
-import { PageTitle, Skeleton, buttonClass } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { PageTitle, Skeleton } from "@/components/ui";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { todayInBishkek } from "@/lib/dates";
@@ -75,7 +76,23 @@ async function Reports({ searchParams }: { searchParams: PageProps<"/reports">["
 
   return (
     <>
-      <PageTitle>{t.nav.reports}</PageTitle>
+      <PageTitle
+        aside={
+          // Небольшая кнопка в заголовке: выгрузка за выбранный период и с теми же фильтрами
+          <a
+            href={`/api/export?${new URLSearchParams({ ...periodQuery(period), org: current.organizationId, ...withoutFlag })}`}
+            download
+            aria-label={t.exportXlsx.hint}
+            title={t.exportXlsx.hint}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-sm font-medium text-muted shadow-card transition active:scale-95"
+          >
+            <Icon name="download" className="size-4" />
+            {t.exportXlsx.button}
+          </a>
+        }
+      >
+        {t.nav.reports}
+      </PageTitle>
       <PendingReports userId={user.id} showMaster />
       <PeriodBar period={period} path="/reports" params={filterParams} />
       {flag && (
@@ -93,12 +110,6 @@ async function Reports({ searchParams }: { searchParams: PageProps<"/reports">["
         masters={members.map((m) => ({ id: m.user.id, name: m.user.name }))}
         paymentTypes={paymentTypes.map((p) => p.code)}
       />
-      <a
-        href={`/api/export?${new URLSearchParams({ ...periodQuery(period), org: current.organizationId, ...withoutFlag })}`}
-        className={buttonClass("secondary")}
-      >
-        {t.exportCsv.button}
-      </a>
       <ReportList
         reports={reports}
         dayTotals={totals}

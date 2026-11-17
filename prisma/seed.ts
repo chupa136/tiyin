@@ -13,6 +13,12 @@ async function main() {
   if (process.env.NODE_ENV === "production") throw new Error("Сид нельзя запускать в проде");
 
   // Очистка в порядке зависимостей
+  await db.notificationRecipient.deleteMany();
+  await db.notification.deleteMany();
+  await db.payRate.deleteMany();
+  await db.cashCount.deleteMany();
+  await db.servicePrice.deleteMany();
+  await db.adminLog.deleteMany();
   await db.reportRevision.deleteMany();
   await db.report.deleteMany();
   await db.invitation.deleteMany();

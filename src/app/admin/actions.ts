@@ -4,8 +4,11 @@ import type { Role } from "@prisma/client";
 import { refresh } from "next/cache";
 import { t } from "@/i18n";
 import { adminOrNull, logAdmin } from "@/lib/admin";
+import { dayToDbDate, dbDateToDay, formatDay, isValidDay, todayInBishkek } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { LOGIN_RE, generatePassword, hashPassword, normalizeLogin } from "@/lib/password";
+import { recipientsByRoles, recipientsInOrg } from "@/lib/notifications";
+import { extendSubscription } from "@/lib/subscription";
 
 export type CreateBusinessState = {
   error?: string;
@@ -264,4 +267,122 @@ export async function deleteUserAction(userId: string): Promise<ActionResult> {
     ]);
     return { ok: true, log: ["Удалён пустой пользователь", "user", userId, `${u.name} @${u.login}`] };
   });
+}
+
+// ---------- Подписка ----------
+
+/** Продлить на месяц/год, поставить конкретную дату или перестать вести срок. */
+export async function setSubscriptionAction(
+  businessId: string,
+  mode: "month" | "year" | "date" | "clear",
+  date?: string,
+): Promise<ActionResult> {
+  return asAdmin(async () => {
+    const b = await db.business.findUnique({ where: { id: businessId }, select: { name: true, paidUntil: true } });
+    if (!b) return { error: t.common.error };
+    const today = todayInBishkek();
+    const current = b.paidUntil ? dbDateToDay(b.paidUntil) : null;
+    let until: string | null;
+    if (mode === "clear") until = null;
+    else if (mode === "date") {
+      if (!date || !isValidDay(date)) return { error: t.payroll.invalidDate };
+      until = date;
+    } else until = extendSubscription(current, today, { months: mode === "year" ? 12 : 1 });
+
+    await db.business.update({ where: { id: businessId }, data: { paidUntil: until ? dayToDbDate(until) : null } });
+    const summary = until ? `${b.name}: оплачено до ${formatDay(until)}` : `${b.name}: срок не ведётся`;
+    return { ok: true, log: ["Подписка", "business", businessId, summary] };
+  });
+}
+
+// ---------- Уведомления ----------
+
+export type NotifyState = { error?: string; sent?: number };
+const NOTIFY_TITLE_MAX = 100;
+const NOTIFY_BODY_MAX = 1000;
+const ROLES: Role[] = ["OWNER", "MANAGER", "MASTER"];
+
+/**
+ * Отправить уведомление: «всем» (по ролям) или выбранным людям одной точки.
+ * Получатели фиксируются в момент отправки; админам не приходит.
+ */
+export async function sendNotificationAction(_prev: NotifyState, fd: FormData): Promise<NotifyState> {
+  const admin = await adminOrNull();
+  if (!admin) return FORBIDDEN;
+  const title = text(fd, "title").slice(0, NOTIFY_TITLE_MAX);
+  const body = text(fd, "body").slice(0, NOTIFY_BODY_MAX);
+  if (!title || !body) return { error: t.admin.notifyInvalid };
+
+  let userIds: string[];
+  let audience: string;
+  if (fd.get("mode") === "org") {
+    const orgId = text(fd, "orgId");
+    const org = await db.organization.findUnique({ where: { id: orgId }, select: { name: true, business: { select: { name: true } } } });
+    if (!org) return { error: t.admin.notifyNobody };
+    userIds = await recipientsInOrg(orgId, fd.getAll("userId").map(String));
+    audience = t.admin.notifyAudienceOrg(`${org.business.name} · ${org.name}`, userIds.length);
+  } else {
+    const roles = ROLES.filter((r) => fd.getAll("role").includes(r));
+    userIds = roles.length ? await recipientsByRoles(roles) : [];
+    audience = t.admin.notifyAudienceAll(roles.map((r) => t.roles[r].toLowerCase()).join(", "));
+  }
+  if (userIds.length === 0) return { error: t.admin.notifyNobody };
+
+  const n = await db.notification.create({
+    data: { title, body, audience, createdById: admin.id, recipients: { createMany: { data: userIds.map((userId) => ({ userId })) } } },
+  });
+  await logAdmin(admin.id, "Уведомление", "notification", n.id, `${title} → ${audience}`);
+  refresh();
+  return { sent: userIds.length };
+}
+
+// ---------- Сотрудник в точку ----------
+
+export type AddMemberState = { error?: string; created?: { name: string; login: string; password: string }; invited?: boolean };
+
+/**
+ * Админ добавляет человека в точку (когда владелец просит). Новый логин — аккаунт с временным паролем.
+ * Существующий человек — только приглашением: без его согласия в чужую точку не добавляем (TZ 2.3).
+ */
+export async function adminAddMemberAction(orgId: string, _prev: AddMemberState, fd: FormData): Promise<AddMemberState> {
+  const admin = await adminOrNull();
+  if (!admin) return FORBIDDEN;
+  const name = text(fd, "name");
+  const login = normalizeLogin(text(fd, "login"));
+  const role: Role | null = fd.get("role") === "MANAGER" ? "MANAGER" : fd.get("role") === "MASTER" ? "MASTER" : null;
+  if (!role) return { error: t.common.error };
+  if (!LOGIN_RE.test(login)) return { error: t.team.invalidLogin };
+  const org = await db.organization.findUnique({ where: { id: orgId }, select: { name: true } });
+  if (!org) return { error: t.common.error };
+
+  const existing = await db.user.findUnique({ where: { login }, select: { id: true, name: true } });
+  if (existing) {
+    const member = await db.membership.findUnique({
+      where: { userId_organizationId: { userId: existing.id, organizationId: orgId } },
+      select: { active: true },
+    });
+    if (member?.active) return { error: t.team.alreadyMember };
+    const pending = await db.invitation.findFirst({ where: { organizationId: orgId, invitedUserId: existing.id, status: "PENDING" } });
+    if (pending) return { error: t.team.alreadyInvited };
+    await db.invitation.create({ data: { organizationId: orgId, invitedUserId: existing.id, role, invitedById: admin.id } });
+    await logAdmin(admin.id, "Приглашение в точку", "org", orgId, `${org.name} ← ${existing.name} @${login} (${t.roles[role]})`);
+    refresh();
+    return { invited: true };
+  }
+
+  if (!name) return { error: t.team.invalidName };
+  const password = generatePassword();
+  const user = await db.user.create({
+    data: {
+      login,
+      name,
+      passwordHash: await hashPassword(password),
+      mustChangePassword: true,
+      lastOrganizationId: orgId,
+      memberships: { create: { organizationId: orgId, role } },
+    },
+  });
+  await logAdmin(admin.id, "Добавлен сотрудник", "user", user.id, `${org.name} ← ${name} @${login} (${t.roles[role]})`);
+  refresh();
+  return { created: { name, login, password } };
 }

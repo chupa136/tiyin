@@ -8,6 +8,7 @@ const items = [
   { href: "/admin", label: t.admin.nav.overview },
   { href: "/admin/reports", label: t.admin.nav.reports },
   { href: "/admin/users", label: t.admin.nav.users },
+  { href: "/admin/notify", label: t.admin.nav.notify },
   { href: "/admin/log", label: t.admin.nav.log },
 ];
 

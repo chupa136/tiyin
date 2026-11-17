@@ -3,7 +3,7 @@ import "server-only";
 import type { Prisma, Role } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { requireUser, type CurrentUser } from "@/lib/auth";
-import { dayToDbDate, type DayString } from "@/lib/dates";
+import { dayToDbDate, dbDateToDay, type DayString } from "@/lib/dates";
 import { db } from "@/lib/db";
 import type { Period } from "@/lib/period";
 import { reportListSelect } from "@/lib/queries";
@@ -39,7 +39,7 @@ function totalsByKey(groups: Group[]): Map<string, Totals> {
 
 export async function adminKpis(today: DayString) {
   const day = { businessDate: dayToDbDate(today) };
-  const [groups, masters, duplicates, late, orgs, blockedUsers, users] = await Promise.all([
+  const [groups, masters, duplicates, late, orgs, blockedUsers, users, unpaid] = await Promise.all([
     db.report.groupBy({
       by: ["currency", "paymentTypeCode"],
       where: { ...day, deletedAt: null },
@@ -52,12 +52,14 @@ export async function adminKpis(today: DayString) {
     db.organization.count({ where: { archivedAt: null, business: { blockedAt: null } } }),
     db.user.count({ where: { blockedAt: { not: null } } }),
     db.user.count(),
+    // Подписка закончилась (срок ведётся и последний оплаченный день — до сегодня)
+    db.business.count({ where: { paidUntil: { lt: dayToDbDate(today) } } }),
   ]);
   const today_ =
     totalsByKey(
       groups.map((g) => ({ key: "all", amount: g._sum.amount ?? 0, currency: g.currency, paymentTypeCode: g.paymentTypeCode, count: g._count._all })),
     ).get("all") ?? EMPTY;
-  return { today: today_, activeMasters: masters.length, duplicates, late, orgs, blockedUsers, users };
+  return { today: today_, activeMasters: masters.length, duplicates, late, orgs, blockedUsers, users, unpaid };
 }
 
 // ---------- Обзор: дерево владелец → барбершоп → точки → люди ----------
@@ -86,6 +88,8 @@ export type TreeBusiness = {
   id: string;
   name: string;
   blocked: boolean;
+  /** Подписка оплачена по этот день (null — не ведётся) */
+  paidUntil: string | null;
   owner: { id: string; name: string; login: string; blocked: boolean };
   orgs: TreeOrg[];
 };
@@ -98,6 +102,7 @@ export async function adminTree(today: DayString): Promise<TreeBusiness[]> {
         id: true,
         name: true,
         blockedAt: true,
+        paidUntil: true,
         owner: { select: { id: true, name: true, login: true, blockedAt: true } },
         organizations: {
           orderBy: { name: "asc" },
@@ -149,6 +154,7 @@ export async function adminTree(today: DayString): Promise<TreeBusiness[]> {
     id: b.id,
     name: b.name,
     blocked: b.blockedAt !== null,
+    paidUntil: b.paidUntil ? dbDateToDay(b.paidUntil) : null,
     owner: { id: b.owner.id, name: b.owner.name, login: b.owner.login, blocked: b.owner.blockedAt !== null },
     orgs: b.organizations.map((o) => ({
       id: o.id,

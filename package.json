@@ -8,6 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node scripts/test.mjs",
+    "e2e": "next build && node scripts/playwright.mjs test",
+    "e2e:watch": "next build && node scripts/playwright.mjs test --headed",
+    "e2e:ui": "next build && node scripts/playwright.mjs test --ui",
+    "e2e:report": "node scripts/playwright.mjs show-report e2e-report",
     "typecheck": "next typegen && tsc --noEmit",
     "db:up": "docker compose up -d",
     "db:down": "docker compose stop",
@@ -32,6 +36,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.2",
     "@types/react": "^19",
