@@ -50,6 +50,11 @@ async function networkFirstPage(event, url) {
     }
     return res;
   } catch {
+    // Открыли приложение без сети: главная — это перенаправление по роли, её не сохранить.
+    // Ведём туда, что точно работает без сети, — в форму нового отчёта.
+    if (url.pathname === "/" && (await cache.match("/report/new", { ignoreVary: true }))) {
+      return Response.redirect(new URL("/report/new", self.location.origin).href, 302);
+    }
     return (
       (await cache.match(event.request, { ignoreVary: true })) ??
       (await cache.match(url.pathname, { ignoreSearch: true, ignoreVary: true })) ??

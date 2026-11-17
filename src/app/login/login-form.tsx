@@ -10,10 +10,16 @@ export function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {});
   const busy = pending || state.ok === true;
 
+  // Сохранённые для офлайна страницы прошлого пользователя — стираем сразу на экране входа,
+  // до входа: после входа сервер сам переводит дальше, и стирание могло бы не успеть.
+  useEffect(() => {
+    void clearPageCache();
+  }, []);
+
   // Полная перезагрузка, а не переход внутри приложения: иначе браузер может
   // показать страницы, запомненные у прошлого пользователя (например, /admin).
   useEffect(() => {
-    if (state.ok) void clearPageCache().then(() => window.location.replace("/"));
+    if (state.ok) window.location.replace("/");
   }, [state.ok]);
 
   return (

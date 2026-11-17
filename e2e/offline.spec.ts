@@ -37,3 +37,25 @@ test("4 отчёта без сети → сеть вернулась → все 
     expect(await db.report.count({ where: { masterId: nurlan, amount, comment: { startsWith: "офлайн" } } })).toBe(1);
   }
 });
+
+test("без сети: «Мои» → назад → форма; открыть приложение заново → сразу форма отчёта", async ({ page, context }) => {
+  await login(page, "nurlan");
+  await expect(page).toHaveURL(/\/report\/new/);
+  // Ждём, пока телефон сохранит основные экраны
+  await expect
+    .poll(() => page.evaluate(async () => !!(await (await caches.open("bk-pages-v1")).match("/reports"))), { timeout: 20_000 })
+    .toBe(true);
+
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Мои" }).click();
+  await expect(page).toHaveURL(/\/reports/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/report\/new/);
+  await expect(page.getByLabel("Сумма")).toBeVisible();
+
+  // Как будто закрыл и снова открыл приложение с иконки (оно открывается с «/»)
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/report\/new/);
+  await expect(page.getByLabel("Сумма")).toBeVisible();
+  await context.setOffline(false);
+});

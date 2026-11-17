@@ -2,19 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { MouseEvent } from "react";
 import { Icon, type IconName } from "@/components/icons";
 
 /** center — большая круглая кнопка посередине (главное действие: новый отчёт). */
 export type NavItem = { href: string; label: string; icon: IconName; center?: boolean };
-
-// Без сети переход внутри приложения не загрузит данные — открываем страницу целиком, её отдаст Service Worker из кэша
-function offlineHardNav(e: MouseEvent<HTMLAnchorElement>, href: string) {
-  if (!navigator.onLine) {
-    e.preventDefault();
-    window.location.assign(href);
-  }
-}
+// Без сети переходы обрабатывает src/components/offline-navigation.tsx (страница целиком из кэша)
 
 /**
  * Главная кнопка «Новый»: чек с зубчатым низом и плюсом — та же форма, что у иконки приложения
@@ -65,7 +57,6 @@ export function BottomNav({ items }: { items: NavItem[] }) {
                   href={item.href}
                   aria-label={item.label}
                   aria-current={active ? "page" : undefined}
-                  onClick={(e) => offlineHardNav(e, item.href)}
                   className="group -mt-3 flex select-none flex-col items-center gap-0.5 text-[11px] font-semibold text-accent"
                 >
                   <ReceiptPlus active={active} />
@@ -79,7 +70,6 @@ export function BottomNav({ items }: { items: NavItem[] }) {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                onClick={(e) => offlineHardNav(e, item.href)}
                 className={`flex min-h-16 select-none flex-col items-center justify-center gap-1 text-[11px] font-medium transition active:scale-95 ${
                   active ? "text-accent" : "text-muted"
                 }`}

@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { Suspense } from "react";
+import { OfflineNavigation } from "@/components/offline-navigation";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { APP_NAME } from "@/config/app";
 import "./globals.css";
@@ -34,7 +36,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ru" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
         {children}
-        <ServiceWorkerRegister />
+        {/* Читает адрес страницы — по правилам Next 16 такое в корневом макете только внутри Suspense */}
+        <Suspense fallback={null}>
+          <ServiceWorkerRegister />
+        </Suspense>
+        <OfflineNavigation />
       </body>
     </html>
   );
