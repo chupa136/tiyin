@@ -86,7 +86,7 @@ export function PeriodPicker({
           <form onSubmit={apply} className="flex flex-col gap-2">
             <span className="text-sm font-medium text-muted">{t.period.custom}</span>
             <div className="grid grid-cols-2 gap-2">
-              <label className="flex flex-col gap-1">
+              <label className="flex min-w-0 flex-col gap-1">
                 <span className="text-xs text-muted">{t.period.from}</span>
                 <Input
                   type="date"
@@ -97,7 +97,7 @@ export function PeriodPicker({
                   required
                 />
               </label>
-              <label className="flex flex-col gap-1">
+              <label className="flex min-w-0 flex-col gap-1">
                 <span className="text-xs text-muted">{t.period.to}</span>
                 <Input type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} required />
               </label>

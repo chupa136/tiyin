@@ -1,12 +1,11 @@
-import Link from "next/link";
 import { Suspense } from "react";
-import { Icon } from "@/components/icons";
+import { NotificationBanner, NotificationBell } from "@/components/notification-bell";
 import { OutboxSync } from "@/components/outbox";
 import { APP_NAME } from "@/config/app";
 import { t } from "@/i18n";
 import { getContext } from "@/lib/context";
 import { formatDay, todayInBishkek } from "@/lib/dates";
-import { unreadCount } from "@/lib/notifications";
+import { unreadState } from "@/lib/notifications";
 import { isManagerial } from "@/lib/permissions";
 import { subscriptionStatus } from "@/lib/subscription";
 import { AccountMenu } from "./account-menu";
@@ -22,6 +21,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <HeaderContent />
         </Suspense>
       </header>
+      <Suspense fallback={null}>
+        <NewNotificationBanner />
+      </Suspense>
       <Suspense fallback={null}>
         <SubscriptionBanner />
       </Suspense>
@@ -43,7 +45,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 async function HeaderContent() {
   const { user, memberships, current } = await getContext(true);
   const showBell = !user.isAdmin && !user.mustChangePassword;
-  const unread = showBell ? await unreadCount(user.id) : 0;
+  const unread = showBell ? await unreadState(user.id) : null;
 
   return (
     <>
@@ -56,7 +58,7 @@ async function HeaderContent() {
         <span className="truncate text-lg font-bold tracking-tight">{current?.orgName ?? APP_NAME}</span>
       )}
       <div className="flex shrink-0 items-center gap-1">
-        {showBell && <Bell count={unread} />}
+        {unread && <NotificationBell initial={unread} />}
         <AccountMenu
           name={user.name}
           login={user.login}
@@ -68,22 +70,11 @@ async function HeaderContent() {
   );
 }
 
-/** Колокольчик: уведомления от админа, цифра — сколько непрочитанных. */
-function Bell({ count }: { count: number }) {
-  return (
-    <Link
-      href="/notifications"
-      aria-label={count ? `${t.notifications.bell}. ${t.notifications.unread(count)}` : t.notifications.bell}
-      className="relative flex size-10 items-center justify-center rounded-full text-muted transition active:scale-90 active:bg-surface-2"
-    >
-      <Icon name="bell" className="size-[22px]" />
-      {count > 0 && (
-        <span className="tabular absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white">
-          {count > 99 ? "99+" : count}
-        </span>
-      )}
-    </Link>
-  );
+/** Зелёная полоса «Новое уведомление» — у всех, кроме админа. */
+async function NewNotificationBanner() {
+  const { user } = await getContext(true);
+  if (user.isAdmin || user.mustChangePassword) return null;
+  return <NotificationBanner initial={await unreadState(user.id)} />;
 }
 
 /**

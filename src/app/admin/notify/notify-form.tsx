@@ -3,6 +3,7 @@
 import type { Role } from "@prisma/client";
 import { useActionState, useState } from "react";
 import { Dropdown } from "@/components/dropdown";
+import { Icon } from "@/components/icons";
 import { Button, ErrorText, Field, Input, SuccessText } from "@/components/ui";
 import { t } from "@/i18n";
 import { sendNotificationAction, type NotifyState } from "../actions";
@@ -71,22 +72,32 @@ export function NotifyForm({ orgs }: { orgs: NotifyOrg[] }) {
       </div>
 
       {mode === "all" ? (
-        <fieldset className="flex flex-wrap gap-2">
-          <legend className="mb-2 text-sm font-medium text-muted">{t.admin.notifyRoles}</legend>
-          {ROLES.map((r) => (
-            <label key={r} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 text-sm">
-              <input
-                type="checkbox"
-                name="role"
-                value={r}
-                checked={roles.includes(r)}
-                onChange={(e) => setRoles((prev) => (e.target.checked ? [...prev, r] : prev.filter((x) => x !== r)))}
-                className="size-4 accent-[var(--accent)]"
-              />
-              {t.admin.rolesPlural[r]}
-            </label>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-muted">{t.admin.notifyRoles}</span>
+          <div className="flex flex-wrap gap-2">
+            {ROLES.map((r) => {
+              const on = roles.includes(r);
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={on}
+                  onClick={() => setRoles((prev) => (on ? prev.filter((x) => x !== r) : [...prev, r]))}
+                  className={`flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${
+                    on ? "border-accent bg-accent text-accent-foreground" : "border-border bg-surface text-muted hover:bg-surface-2"
+                  }`}
+                >
+                  {on && <Icon name="check" className="size-4" strokeWidth={2.6} />}
+                  {t.admin.rolesPlural[r]}
+                </button>
+              );
+            })}
+          </div>
+          {roles.map((r) => (
+            <input key={r} type="hidden" name="role" value={r} />
           ))}
-        </fieldset>
+        </div>
       ) : (
         <div className="flex flex-col gap-3">
           <Field label={t.admin.notifyPickOrg}>
@@ -107,24 +118,39 @@ export function NotifyForm({ orgs }: { orgs: NotifyOrg[] }) {
                   {picked.size === org.people.length ? t.admin.notifySelectNone : t.admin.notifySelectAll}
                 </button>
               </div>
-              <div className="flex max-h-72 flex-col divide-y divide-border overflow-y-auto rounded-2xl border border-border">
-                {org.people.map((p) => (
-                  <label key={p.id} className="flex min-h-11 cursor-pointer items-center gap-3 px-3 text-sm">
-                    <input
-                      type="checkbox"
-                      name="userId"
-                      value={p.id}
-                      checked={picked.has(p.id)}
-                      onChange={() => toggle(p.id)}
-                      className="size-4 accent-[var(--accent)]"
-                    />
-                    <span className="flex-1">
-                      {p.name} <span className="text-muted">@{p.login}</span>
-                    </span>
-                    <span className="text-xs text-muted">{t.roles[p.role]}</span>
-                  </label>
-                ))}
+              {/* Строка выделяется целиком: кружок с галочкой + подсветка — вместо системных квадратиков */}
+              <div className="flex max-h-80 flex-col gap-1 overflow-y-auto">
+                {org.people.map((p) => {
+                  const on = picked.has(p.id);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={on}
+                      onClick={() => toggle(p.id)}
+                      className={`flex min-h-12 items-center gap-3 rounded-2xl border px-3 text-left text-sm transition active:scale-[0.99] ${
+                        on ? "border-accent/50 bg-accent/10" : "border-transparent hover:bg-surface-2"
+                      }`}
+                    >
+                      <span
+                        className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
+                          on ? "border-accent bg-accent text-accent-foreground" : "border-border"
+                        }`}
+                      >
+                        {on && <Icon name="check" className="size-3.5" strokeWidth={3} />}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="font-medium">{p.name}</span> <span className="text-muted">@{p.login}</span>
+                      </span>
+                      <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted">{t.roles[p.role]}</span>
+                    </button>
+                  );
+                })}
               </div>
+              {[...picked].map((id) => (
+                <input key={id} type="hidden" name="userId" value={id} />
+              ))}
             </div>
           )}
         </div>

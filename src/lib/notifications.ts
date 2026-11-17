@@ -3,10 +3,18 @@ import type { Role } from "@prisma/client";
 import { cache } from "react";
 import { db } from "@/lib/db";
 
-/** Сколько непрочитанных — для цифры на колокольчике. Один раз за рендер. */
-export const unreadCount = cache((userId: string) =>
-  db.notificationRecipient.count({ where: { userId, readAt: null } }),
-);
+/** Непрочитанные: сколько и последнее — для колокольчика и зелёной полосы. Один раз за рендер. */
+export const unreadState = cache(async (userId: string) => {
+  const [count, latest] = await Promise.all([
+    db.notificationRecipient.count({ where: { userId, readAt: null } }),
+    db.notificationRecipient.findFirst({
+      where: { userId, readAt: null },
+      orderBy: { notification: { createdAt: "desc" } },
+      select: { notification: { select: { id: true, title: true } } },
+    }),
+  ]);
+  return { count, latest: latest?.notification ?? null };
+});
 
 export function listNotifications(userId: string) {
   return db.notificationRecipient.findMany({

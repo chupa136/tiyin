@@ -336,6 +336,10 @@ export const ru = {
     unread: (n: number) => `Непрочитанных: ${n}`,
     empty: "Уведомлений пока нет",
     fromAdmin: "От администратора",
+    newOne: "Новое уведомление",
+    open: "Открыть",
+    dismiss: "Скрыть",
+    newBadge: "Новое",
   },
   services: {
     title: "Быстрые кнопки",
