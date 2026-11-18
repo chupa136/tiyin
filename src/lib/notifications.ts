@@ -5,7 +5,16 @@ import { dictionaries, type Dictionary } from "@/i18n";
 import { isLang } from "@/i18n/langs";
 import { db } from "@/lib/db";
 
-export type PendingPayout = { id: string; amount: number; currency: string; from: string; comment: string | null };
+export type PendingPayout = {
+  id: string;
+  amount: number;
+  currency: string;
+  from: string;
+  comment: string | null;
+  orgId: string;
+  /** Название точки — человек может работать в нескольких (TZ 12е Ж1) */
+  org: string;
+};
 
 /**
  * Непрочитанные (сколько и последнее) + выплаты, ждущие ответа, — для колокольчика и зелёных полос.
@@ -23,7 +32,15 @@ export async function loadUnread(userId: string) {
       where: { userId, status: "PENDING", deletedAt: null },
       orderBy: { createdAt: "asc" },
       take: 5,
-      select: { id: true, amount: true, currency: true, comment: true, createdBy: { select: { name: true } } },
+      select: {
+        id: true,
+        amount: true,
+        currency: true,
+        comment: true,
+        organizationId: true,
+        createdBy: { select: { name: true } },
+        organization: { select: { name: true } },
+      },
     }),
     contextStamp(userId),
   ]);
@@ -32,7 +49,15 @@ export async function loadUnread(userId: string) {
     stamp,
     latest: latest?.notification ?? null,
     payouts: payouts.map(
-      (p): PendingPayout => ({ id: p.id, amount: p.amount, currency: p.currency, from: p.createdBy.name, comment: p.comment }),
+      (p): PendingPayout => ({
+        id: p.id,
+        amount: p.amount,
+        currency: p.currency,
+        from: p.createdBy.name,
+        comment: p.comment,
+        orgId: p.organizationId,
+        org: p.organization.name,
+      }),
     ),
   };
 }

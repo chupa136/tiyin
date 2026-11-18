@@ -14,6 +14,8 @@ export type CurrentUser = {
   isAdmin: boolean;
   mustChangePassword: boolean;
   lastOrganizationId: string | null;
+  /** День (YYYY-MM-DD), когда выбирал точку — TZ 12е Ж6 */
+  orgPickedOn: string | null;
 };
 
 const DAY_MS = 24 * 3600_000;
@@ -57,6 +59,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
           isAdmin: true,
           mustChangePassword: true,
           lastOrganizationId: true,
+          orgPickedOn: true,
           blockedAt: true,
         },
       },
@@ -74,8 +77,16 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       data: { expiresAt: new Date(now + SESSION_DAYS * DAY_MS) },
     });
   }
-  const { id, login, name, isAdmin, mustChangePassword, lastOrganizationId } = session.user;
-  return { id, login, name, isAdmin, mustChangePassword, lastOrganizationId };
+  const { id, login, name, isAdmin, mustChangePassword, lastOrganizationId, orgPickedOn } = session.user;
+  return {
+    id,
+    login,
+    name,
+    isAdmin,
+    mustChangePassword,
+    lastOrganizationId,
+    orgPickedOn: orgPickedOn ? orgPickedOn.toISOString().slice(0, 10) : null,
+  };
 });
 
 /** Для страниц и действий: без входа — на /login; временный пароль — на смену пароля. */

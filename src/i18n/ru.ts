@@ -100,6 +100,9 @@ export const ru = {
   },
   org: {
     switchTitle: "Точка",
+    pickTitle: "Выберите точку",
+    pickHint: "Где вы сегодня работаете? Отчёты пойдут в эту точку. Поменять можно в любой момент — название точки сверху.",
+    pickLast: "последняя",
     noAccessTitle: "Нет доступа к точкам",
     noAccessText: "Вы не состоите ни в одной точке. Если вас пригласили — приглашение появится ниже.",
     allOrgs: "Все точки",
@@ -420,6 +423,7 @@ export const ru = {
     overpaid: (s: string) => `Вам выплатили на ${s} больше, чем заработано`,
     payoutsTitle: "Мои выплаты",
     payoutsHint: "Здесь ваши выплаты: что отправил владелец и что вы подтвердили.",
+    orgs: "Точки",
   },
   payoutNotify: {
     changedTitle: "Выплата изменена",
@@ -427,6 +431,10 @@ export const ru = {
     deletedTitle: "Выплата удалена",
     deletedBody: (by: string, amount: string) => `${by} удалил(а) выплату ${amount}.`,
     forPerson: (name: string) => `Сотрудник: ${name}.`,
+    acceptedTitle: "Выплата получена",
+    acceptedBody: (who: string, amount: string, org: string) => `${who} подтвердил(а) получение ${amount} (${org}).`,
+    rejectedTitle: "Выплату не получили",
+    rejectedBody: (who: string, amount: string, org: string) => `${who} не получал(а) ${amount} (${org}).`,
   },
   payoutBanner: {
     text: (from: string, amount: string) => `${from} отправил(а) вам ${amount}`,
@@ -434,6 +442,10 @@ export const ru = {
     accept: "Получил(а)",
     reject: "Не получал(а)",
     confirmReject: "Точно не получали? Владелец увидит, что вы не подтвердили.",
+    accepted: (amount: string) => `Получено: ${amount}`,
+    open: "Мои деньги",
+    gone: "Эту выплату уже изменили или отменили. Посмотрите уведомления.",
+    org: (name: string) => `Точка: ${name}`,
   },
   feedback: {
     title: "Жалобы и предложения",

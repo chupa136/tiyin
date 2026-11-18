@@ -7,10 +7,12 @@ import { getContext } from "@/lib/context";
 import { formatDay, todayInBishkek } from "@/lib/dates";
 import { roleLabel } from "@/lib/job-title";
 import { unreadState } from "@/lib/notifications";
+import { needsOrgPick } from "@/lib/org-pick";
 import { isManagerial } from "@/lib/permissions";
 import { subscriptionStatus, subscriptionTone } from "@/lib/subscription";
 import { AccountMenu } from "./account-menu";
 import { BottomNav, type NavItem } from "./bottom-nav";
+import { OrgPick } from "./org-pick";
 import { OrgSwitcher } from "./org-switcher";
 
 // Оболочка статическая; всё, что зависит от пользователя, — за <Suspense> (см. TZ 5, Cache Components).
@@ -41,6 +43,9 @@ export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
         }
       >
         <Nav />
+      </Suspense>
+      <Suspense fallback={null}>
+        <DailyOrgPick />
       </Suspense>
     </div>
   );
@@ -73,6 +78,21 @@ async function HeaderContent() {
         />
       </div>
     </>
+  );
+}
+
+/** «Выберите точку» раз в день (с 6:00), если человек работает в 2+ точках и не только владелец (TZ 12е Ж6). */
+async function DailyOrgPick() {
+  const t = await getT();
+  const { user, memberships, current } = await getContext(true);
+  if (!current || user.mustChangePassword) return null;
+  // Сначала сессия (getContext), потом «сейчас» — см. TZ 5 «Порядок в серверных компонентах»
+  if (!needsOrgPick(memberships.map((m) => m.role), user.orgPickedOn)) return null;
+  return (
+    <OrgPick
+      current={current.organizationId}
+      options={memberships.map((m) => ({ id: m.organizationId, name: m.orgName, role: roleLabel(t, m.role, m.title) }))}
+    />
   );
 }
 

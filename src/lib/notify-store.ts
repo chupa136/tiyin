@@ -2,7 +2,15 @@
 // Пока приложение открыто — спрашиваем сервер раз в 20 с, при переходе между экранами,
 // при возврате в приложение и при появлении сети.
 
-export type PendingPayout = { id: string; amount: number; currency: string; from: string; comment: string | null };
+export type PendingPayout = {
+  id: string;
+  amount: number;
+  currency: string;
+  from: string;
+  comment: string | null;
+  orgId: string;
+  org: string;
+};
 export type UnreadState = {
   count: number;
   /** Отпечаток ролей/подписки (src/lib/notifications.ts): изменился — экран обновляется сам */

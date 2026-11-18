@@ -11,7 +11,24 @@ export const db = new PrismaClient({
 });
 
 /** Вход через форму, как человек. */
-export async function login(page: Page, loginName: string, password = PASSWORD) {
+const pickHandled = new WeakSet<Page>();
+
+/**
+ * «Выберите точку» в начале дня (TZ 12е Ж6) появляется у тех, кто в 2+ точках.
+ * Тесты рассчитаны на последнюю точку — она в окне первая, её и нажимаем.
+ * Сам выбор проверяет e2e/org-pick.spec.ts (там обработчик не ставится).
+ */
+export async function autoPickOrg(page: Page) {
+  if (pickHandled.has(page)) return;
+  pickHandled.add(page);
+  await page.addLocatorHandler(page.locator("[data-org-pick]"), async (d) => {
+    await d.getByRole("button").first().click();
+    await d.waitFor({ state: "detached" });
+  });
+}
+
+export async function login(page: Page, loginName: string, password = PASSWORD, { pickOrg = true } = {}) {
+  if (pickOrg) await autoPickOrg(page);
   await page.goto("/login");
   await page.getByLabel("Логин").fill(loginName);
   await page.getByLabel("Пароль").fill(password);

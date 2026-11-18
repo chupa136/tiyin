@@ -99,6 +99,9 @@ export const ky: Dictionary = {
   },
   org: {
     switchTitle: "Филиал",
+    pickTitle: "Филиалды тандаңыз",
+    pickHint: "Бүгүн кайсы филиалда иштейсиз? Отчёттор ушул филиалга кетет. Каалаган убакта жогору жактагы филиалдын аталышынан алмаштырсаңыз болот.",
+    pickLast: "акыркы",
     noAccessTitle: "Филиалдарга кирүү жок",
     noAccessText: "Сиз бир да филиалда иштебейсиз. Эгер сизди чакырышса, чакыруу төмөндө чыгат.",
     allOrgs: "Бардык филиалдар",
@@ -417,6 +420,7 @@ export const ky: Dictionary = {
     overpaid: (s: string) => `Сизге иштеп тапканыңыздан ${s} көп төлөндү`,
     payoutsTitle: "Менин төлөмдөрүм",
     payoutsHint: "Бул жерде сиздин төлөмдөрүңүз: ээси эмне жөнөттү жана сиз эмнени ырастадыңыз.",
+    orgs: "Филиалдар",
   },
   payoutNotify: {
     changedTitle: "Төлөм өзгөртүлдү",
@@ -424,6 +428,10 @@ export const ky: Dictionary = {
     deletedTitle: "Төлөм өчүрүлдү",
     deletedBody: (by: string, amount: string) => `${by} ${amount} төлөмүн өчүрдү.`,
     forPerson: (name: string) => `Кызматкер: ${name}.`,
+    acceptedTitle: "Төлөм алынды",
+    acceptedBody: (who: string, amount: string, org: string) => `${who} ${amount} алганын ырастады (${org}).`,
+    rejectedTitle: "Төлөм алынган жок",
+    rejectedBody: (who: string, amount: string, org: string) => `${who} ${amount} алган жок (${org}).`,
   },
   payoutBanner: {
     text: (from: string, amount: string) => `${from} сизге ${amount} жөнөттү`,
@@ -431,6 +439,10 @@ export const ky: Dictionary = {
     accept: "Алдым",
     reject: "Алган жокмун",
     confirmReject: "Чын эле алган жоксузбу? Ээси сиз ырастабаганыңызды көрөт.",
+    accepted: (amount: string) => `Алынды: ${amount}`,
+    open: "Менин акчам",
+    gone: "Бул төлөм өзгөртүлгөн же жокко чыгарылган. Билдирмелерди караңыз.",
+    org: (name: string) => `Филиал: ${name}`,
   },
   feedback: {
     title: "Даттануулар жана сунуштар",

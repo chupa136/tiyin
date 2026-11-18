@@ -38,6 +38,8 @@ model User {
   failedLogins       Int       @default(0)
   lockedUntil        DateTime?
   lastOrganizationId String?
+  /// День (с 6:00 по Бишкеку), когда человек выбрал точку: в 2+ точках спрашиваем раз в день (TZ 12е Ж6)
+  orgPickedOn        DateTime? @db.Date
   /// Заблокирован админом: войти нельзя, все сессии сброшены. История остаётся.
   blockedAt          DateTime?
   /// Язык интерфейса: ru / ky / en (TZ 12б). После входа на любом телефоне — тот же.

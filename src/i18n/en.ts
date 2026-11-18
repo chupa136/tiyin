@@ -100,6 +100,9 @@ export const en: Dictionary = {
   },
   org: {
     switchTitle: "Location",
+    pickTitle: "Choose a location",
+    pickHint: "Where are you working today? Reports will go to this location. You can change it any time — tap the location name at the top.",
+    pickLast: "last used",
     noAccessTitle: "No access to locations",
     noAccessText: "You are not a member of any location. If you were invited, the invitation will appear below.",
     allOrgs: "All locations",
@@ -413,6 +416,7 @@ export const en: Dictionary = {
     overpaid: (s: string) => `You were paid ${s} more than you earned`,
     payoutsTitle: "My payouts",
     payoutsHint: "Your payouts: what the owner sent and what you confirmed.",
+    orgs: "Locations",
   },
   payoutNotify: {
     changedTitle: "Payout changed",
@@ -420,6 +424,10 @@ export const en: Dictionary = {
     deletedTitle: "Payout deleted",
     deletedBody: (by: string, amount: string) => `${by} deleted the payout of ${amount}.`,
     forPerson: (name: string) => `Employee: ${name}.`,
+    acceptedTitle: "Payout received",
+    acceptedBody: (who: string, amount: string, org: string) => `${who} confirmed receiving ${amount} (${org}).`,
+    rejectedTitle: "Payout not received",
+    rejectedBody: (who: string, amount: string, org: string) => `${who} did not receive ${amount} (${org}).`,
   },
   payoutBanner: {
     text: (from: string, amount: string) => `${from} sent you ${amount}`,
@@ -427,6 +435,10 @@ export const en: Dictionary = {
     accept: "Received",
     reject: "Not received",
     confirmReject: "Are you sure you didn't receive it? The owner will see that you didn't confirm.",
+    accepted: (amount: string) => `Received: ${amount}`,
+    open: "My money",
+    gone: "This payout has already been changed or cancelled. Check your notifications.",
+    org: (name: string) => `Location: ${name}`,
   },
   feedback: {
     title: "Complaints and suggestions",

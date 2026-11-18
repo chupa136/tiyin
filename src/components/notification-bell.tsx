@@ -88,33 +88,74 @@ export function NotificationBanner({ initial }: { initial: UnreadState }) {
 /**
  * Зелёная табличка «Владелец отправил вам 5 000 сом — Получил / Не получал».
  * Видна на любом экране, пока сотрудник не ответит (TZ 12в п. 3).
+ * После «Получил(а)» — короткая строка со ссылкой в «Мои деньги» нужной точки (TZ 12е Ж1).
  */
+type Answered = { id: string; text: string; href: string | null };
+
 export function PayoutBanner({ initial }: { initial: UnreadState }) {
   const { payouts } = useUnread(initial);
-  if (payouts.length === 0) return null;
+  // Живёт в баннере, а не в карточке: карточка исчезает из списка сразу после ответа
+  const [answered, setAnswered] = useState<Answered[]>([]);
+  if (payouts.length === 0 && answered.length === 0) return null;
+  const close = (id: string) => setAnswered((a) => a.filter((x) => x.id !== id));
   return (
     <div className="flex flex-col gap-2 px-4 pt-3">
+      {answered.map((a) => (
+        <AnsweredLine key={a.id} a={a} onClose={() => close(a.id)} />
+      ))}
       {payouts.map((p) => (
-        <PayoutItem key={p.id} p={p} />
+        <PayoutItem key={p.id} p={p} onAnswered={(a) => setAnswered((list) => [...list.filter((x) => x.id !== a.id), a])} />
       ))}
     </div>
   );
 }
 
-function PayoutItem({ p }: { p: PendingPayout }) {
+function AnsweredLine({ a, onClose }: { a: Answered; onClose: () => void }) {
+  const t = useT();
+  return (
+    <div
+      role="status"
+      className={`flex items-center gap-2 rounded-2xl px-3 py-2 text-sm shadow-card ${
+        a.href ? "bg-accent/10 text-foreground" : "bg-warning/10 text-warning"
+      }`}
+    >
+      <span className="min-w-0 flex-1 break-words font-medium">{a.text}</span>
+      {a.href && (
+        <Link href={a.href} onClick={onClose} className="shrink-0 rounded-full bg-accent px-3 py-1 font-semibold text-accent-foreground">
+          {t.payoutBanner.open}
+        </Link>
+      )}
+      <button type="button" onClick={onClose} aria-label={t.notifications.dismiss} className="shrink-0 px-1 text-lg leading-none opacity-70">
+        ×
+      </button>
+    </div>
+  );
+}
+
+function PayoutItem({ p, onAnswered }: { p: PendingPayout; onAnswered: (a: Answered) => void }) {
   const t = useT();
   const [pending, start] = useTransition();
-  const [hidden, setHidden] = useState(false);
-  if (hidden) return null;
+  const [failed, setFailed] = useState(false);
+  const amount = formatMoney(p.amount, p.currency, t.lang);
   const answer = async (accept: boolean) => {
     if (
       !accept &&
       !(await askConfirm({ text: t.payoutBanner.confirmReject, ok: t.payoutBanner.reject, cancel: t.common.back, tone: "danger" }))
     )
       return;
+    setFailed(false);
     start(async () => {
-      await answerPayoutAction(p.id, accept);
-      setHidden(true);
+      let ok: boolean;
+      try {
+        ok = (await answerPayoutAction(p.id, accept)).ok;
+      } catch {
+        // Нет сети или сервер не ответил — карточка остаётся, можно нажать ещё раз
+        setFailed(true);
+        return;
+      }
+      // Не прошло: выплату успели изменить/удалить — говорим об этом, а не прячем молча (TZ 12е Ж1)
+      if (!ok) onAnswered({ id: p.id, text: t.payoutBanner.gone, href: null });
+      else if (accept) onAnswered({ id: p.id, text: t.payoutBanner.accepted(amount), href: `/my-pay?org=${p.orgId}` });
       payoutAnswered(p.id);
     });
   };
@@ -127,10 +168,12 @@ function PayoutItem({ p }: { p: PendingPayout }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="text-sm text-muted">{t.payoutBanner.from(p.from)}</div>
-          <div className="tabular text-2xl font-bold tracking-tight text-accent">{formatMoney(p.amount, p.currency, t.lang)}</div>
+          <div className="tabular text-2xl font-bold tracking-tight text-accent">{amount}</div>
+          <div className="text-xs text-muted">{t.payoutBanner.org(p.org)}</div>
           {p.comment && <div className="mt-1 break-words text-sm">{p.comment}</div>}
         </div>
       </div>
+      {failed && <p className="text-sm text-danger">{t.common.error}</p>}
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"

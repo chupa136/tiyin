@@ -53,13 +53,24 @@ export function payPeriod(sp: Record<string, string | string[] | undefined>, tod
 }
 
 /** Чипы «Этот месяц / Прошлый месяц / Сентябрь / Всё время» + полоса выбора периода. */
-export async function PayPeriodBar({ period, today, path, all = false }: { period: Period; today: DayString; path: string; all?: boolean }) {
+export async function PayPeriodBar({
+  period,
+  today,
+  path,
+  all = false,
+  params = {},
+}: {
+  period: Period;
+  today: DayString;
+  path: string;
+  all?: boolean;
+  /** Что сохранить в адресе при смене периода (например, выбранную точку в «Моих деньгах») */
+  params?: Record<string, string>;
+}) {
   const t = await getT();
-  const chipClass = (active: boolean) =>
-    `rounded-full px-3 py-1.5 text-sm font-medium transition ${active ? "bg-accent text-accent-foreground" : "bg-surface-2 text-muted"}`;
   const chip = (p: Period, label: string) => (
     <Link
-      href={`${path}?${new URLSearchParams(periodQuery(p))}`}
+      href={`${path}?${new URLSearchParams({ ...params, ...periodQuery(p) })}`}
       className={chipClass(!all && p.from === period.from && p.to === period.to)}
     >
       {label}
@@ -73,14 +84,17 @@ export async function PayPeriodBar({ period, today, path, all = false }: { perio
         {chip(monthOf(today), t.payroll.thisMonth)}
         {chip(monthOf(today, -1), t.payroll.lastMonth)}
         {chip(third, formatMonthName(third.from.slice(0, 7), t.lang))}
-        <Link href={`${path}?all=1`} className={chipClass(all)}>
+        <Link href={`${path}?${new URLSearchParams({ ...params, all: "1" })}`} className={chipClass(all)}>
           {t.payroll.allTime}
         </Link>
       </div>
-      {!all && <PeriodBar period={period} path={path} />}
+      {!all && <PeriodBar period={period} path={path} params={params} />}
     </>
   );
 }
+
+export const chipClass = (active: boolean) =>
+  `rounded-full px-3 py-1.5 text-sm font-medium transition ${active ? "bg-accent text-accent-foreground" : "bg-surface-2 text-muted"}`;
 
 const hasMoney = (rec: Record<string, number>) => Object.values(rec).some((v) => v !== 0);
 

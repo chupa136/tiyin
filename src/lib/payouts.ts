@@ -89,7 +89,7 @@ export async function editPayout(t: Dictionary, payoutId: string, editor: Editor
   const body = (d: Dictionary) =>
     d.payoutNotify.changedBody(editor.name, money(d, p.amount, p.currency), money(d, input.amount, input.currency)) +
     (input.comment ? `\n${input.comment}` : "");
-  await notifyUser(p.userId, editor.id, (d) => ({ title: d.payoutNotify.changedTitle, body: body(d) }), "/my-pay");
+  await notifyUser(p.userId, editor.id, (d) => ({ title: d.payoutNotify.changedTitle, body: body(d) }), `/my-pay?org=${p.organizationId}`);
   // Правил админ — владелец, который отправлял, тоже узнаёт
   if (editor.isAdmin && p.createdById !== editor.id) {
     await notifyUser(
@@ -107,7 +107,7 @@ export async function deletePayout(t: Dictionary, payoutId: string, editor: Edit
   if (!p) return { error: t.payroll.payoutNotFound };
   await db.payout.update({ where: { id: p.id }, data: { deletedAt: new Date(), deletedById: editor.id } });
   const body = (d: Dictionary) => d.payoutNotify.deletedBody(editor.name, money(d, p.amount, p.currency));
-  await notifyUser(p.userId, editor.id, (d) => ({ title: d.payoutNotify.deletedTitle, body: body(d) }), "/my-pay");
+  await notifyUser(p.userId, editor.id, (d) => ({ title: d.payoutNotify.deletedTitle, body: body(d) }), `/my-pay?org=${p.organizationId}`);
   if (editor.isAdmin && p.createdById !== editor.id) {
     await notifyUser(
       p.createdById,
