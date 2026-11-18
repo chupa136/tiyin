@@ -194,8 +194,10 @@ export const en: Dictionary = {
     iphoneTitle: "iPhone (Safari)",
     iphoneSteps: [
       "Open the site in Safari (other browsers on iPhone can't install it).",
-      "Tap the Share button — the square with an up arrow at the bottom.",
-      "Scroll down and choose “Add to Home Screen”.",
+      "Tap the “⋯” button (three dots/lines) at the bottom. Older iPhones skip this step — the Share button is right there.",
+      "Tap Share — the square with an up arrow.",
+      "Tap “View More” to open the full list.",
+      "Choose “Add to Home Screen”.",
       "Tap “Add”. The icon appears on the screen.",
     ],
     androidTitle: "Android (Chrome)",
