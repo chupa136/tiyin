@@ -70,3 +70,9 @@ export function formatMonth(month: string, lang: Lang = "ru"): string {
   const s = fmt(lang, "month", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${month}-01T00:00:00Z`));
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** «Сентябрь» — только название месяца YYYY-MM (чип в «Зарплате»). */
+export function formatMonthName(month: string, lang: Lang = "ru"): string {
+  const s = fmt(lang, "monthName", { timeZone: "UTC", month: "long" }).format(new Date(`${month}-01T00:00:00Z`));
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

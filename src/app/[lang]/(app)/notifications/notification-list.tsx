@@ -1,9 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useT } from "@/i18n/client";
 
-export type NotificationItem = { id: string; title: string; body: string; at: string; unread: boolean };
+export type NotificationItem = {
+  id: string;
+  title: string;
+  body: string;
+  /** Куда ведёт (приглашение → «Приглашения», выплата → «Мои деньги») */
+  href: string | null;
+  /** Служебное от приложения, а не рассылка админа */
+  system: boolean;
+  at: string;
+  unread: boolean;
+};
 
 /**
  * Список уведомлений. Те, что были непрочитанными при открытии, помечены зелёным «Новое» —
@@ -28,8 +39,13 @@ export function NotificationList({ items }: { items: NotificationItem[] }) {
               <span className="shrink-0 text-xs text-muted">{i.at}</span>
             </div>
             <p className="whitespace-pre-wrap break-words text-sm">{i.body}</p>
+            {i.href && (
+              <Link href={i.href} className="self-start rounded-xl border border-accent/30 px-3 py-1.5 text-sm font-semibold text-accent">
+                {t.notifications.open}
+              </Link>
+            )}
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted">{t.notifications.fromAdmin}</span>
+              <span className="text-xs text-muted">{i.system ? t.notifications.auto : t.notifications.fromAdmin}</span>
               {isNew && (
                 <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
                   {t.notifications.newBadge}

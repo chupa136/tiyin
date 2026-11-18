@@ -6,7 +6,9 @@ import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
 import { ROLE_ORDER, assignableRoles, canChangeRole, canManageMember, canResetPassword, isManagerial } from "@/lib/permissions";
 import { businessesOf, orgMembers } from "@/lib/queries";
-import { CancelInviteButton, CreateMemberForm, InviteForm, MemberActions, RolePicker } from "./team-forms";
+import { roleLabel } from "@/lib/job-title";
+import { setTitleAction } from "./actions";
+import { CancelInviteButton, CreateMemberForm, InviteForm, MemberActions, RolePicker, TitleEditButton } from "./team-forms";
 
 export default async function TeamPage() {
   const t = await getT();
@@ -30,7 +32,7 @@ async function Team() {
     orgMembers(orgId, true),
     db.invitation.findMany({
       where: { organizationId: orgId, status: "PENDING" },
-      select: { id: true, role: true, invitedUser: { select: { name: true, login: true } } },
+      select: { id: true, role: true, title: true, invitedUser: { select: { name: true, login: true } } },
       orderBy: { createdAt: "desc" },
     }),
   ]);
@@ -57,12 +59,18 @@ async function Team() {
                   {!me && canChangeRole(actor, orgId, m.role, m.role === "MASTER" ? "MANAGER" : "MASTER") ? (
                     <RolePicker userId={m.user.id} name={m.user.name} role={m.role} />
                   ) : (
-                    <Badge tone={m.role === "OWNER" ? "accent" : "muted"}>{t.roles[m.role]}</Badge>
+                    <Badge tone={m.role === "OWNER" ? "accent" : "muted"}>{roleLabel(t, m.role, m.title)}</Badge>
                   )}
                 </div>
-                <span className="text-sm text-muted">
-                  @{m.user.login}
-                  {shared && <> · {t.team.sharedEmployee}</>}
+                <span className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+                  <span>
+                    @{m.user.login}
+                    {m.title && <> · {roleLabel(t, m.role, m.title)}</>}
+                    {shared && <> · {t.team.sharedEmployee}</>}
+                  </span>
+                  {!me && canManageMember(actor, orgId, m.role) && (
+                    <TitleEditButton name={m.user.name} title={m.title} run={setTitleAction.bind(null, m.user.id)} />
+                  )}
                 </span>
                 {!me && canManageMember(actor, orgId, m.role) && (
                   <MemberActions
@@ -83,7 +91,7 @@ async function Team() {
           {invitations.map((inv) => (
             <Card key={inv.id} className="flex items-center justify-between gap-2 py-3">
               <span>
-                {inv.invitedUser.name} <span className="text-sm text-muted">@{inv.invitedUser.login} · {t.roles[inv.role]}</span>
+                {inv.invitedUser.name} <span className="text-sm text-muted">@{inv.invitedUser.login} · {roleLabel(t, inv.role, inv.title)}</span>
               </span>
               <CancelInviteButton id={inv.id} />
             </Card>
@@ -103,7 +111,7 @@ async function Team() {
           <h2 className="font-semibold">{t.team.inactive}</h2>
           {inactive.map((m) => (
             <span key={m.user.id}>
-              {m.user.name} @{m.user.login} · {t.roles[m.role]}
+              {m.user.name} @{m.user.login} · {roleLabel(t, m.role, m.title)}
             </span>
           ))}
         </section>

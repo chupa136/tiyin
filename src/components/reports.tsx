@@ -75,7 +75,7 @@ export async function PeriodBar({ period, path, params = {} }: { period: Period;
 
 function byTypeLine(t: Dictionary, byType: Record<string, number>, currency: string): string {
   return Object.entries(byType)
-    .map(([type, sum]) => `${t.paymentTypes[type] ?? type} ${formatMoney(sum, currency)}`)
+    .map(([type, sum]) => `${t.paymentTypes[type] ?? type} ${formatMoney(sum, currency, t.lang)}`)
     .join(" · ");
 }
 
@@ -90,14 +90,14 @@ export async function HeroTotals({ title, totals }: { title: string; totals: Tot
         <span>{t.report.count(totals.count)}</span>
       </div>
       {present.length === 0 ? (
-        <div className="tabular mt-2 text-4xl font-bold tracking-tight">{formatMoney(0, "KGS")}</div>
+        <div className="tabular mt-2 text-4xl font-bold tracking-tight">{formatMoney(0, "KGS", t.lang)}</div>
       ) : (
         <div className="mt-2 flex flex-col gap-3">
           {present.map((c, i) => {
             const m = totals.currencies[c]!;
             return (
               <div key={c} className="tabular">
-                <div className={`font-bold tracking-tight ${i === 0 ? "text-4xl" : "text-2xl"}`}>{formatMoney(m.total, c)}</div>
+                <div className={`font-bold tracking-tight ${i === 0 ? "text-4xl" : "text-2xl"}`}>{formatMoney(m.total, c, t.lang)}</div>
                 <div className="mt-0.5 text-sm opacity-80">{byTypeLine(t, m.byType, c)}</div>
               </div>
             );
@@ -112,7 +112,7 @@ export async function HeroTotals({ title, totals }: { title: string; totals: Tot
 export async function TotalsLines({ totals, compact = false }: { totals: Totals; compact?: boolean }) {
   const t = await getT();
   const present = sortCurrencies(Object.keys(totals.currencies));
-  if (present.length === 0) return <span className="text-sm text-muted">{formatMoney(0, "KGS")}</span>;
+  if (present.length === 0) return <span className="text-sm text-muted">{formatMoney(0, "KGS", t.lang)}</span>;
 
   return (
     <div className="flex flex-col gap-1">
@@ -123,7 +123,7 @@ export async function TotalsLines({ totals, compact = false }: { totals: Totals;
             {!compact && (
               <span className="text-sm text-muted">{byTypeLine(t, m.byType, c)}</span>
             )}
-            <span className="font-semibold">{formatMoney(m.total, c)}</span>
+            <span className="font-semibold">{formatMoney(m.total, c, t.lang)}</span>
           </div>
         );
       })}
@@ -162,7 +162,7 @@ export async function ReportRow({ r, showMaster = false, showOrg = false }: { r:
             {showOrg && <> · {r.organization.name}</>}
           </span>
           <span className={`tabular text-lg font-semibold ${r.deletedAt ? "line-through" : ""}`}>
-            {formatMoney(r.amount, r.currency)}
+            {formatMoney(r.amount, r.currency, t.lang)}
           </span>
         </div>
         {r.comment && <span className="truncate text-sm">{r.comment}</span>}
@@ -211,7 +211,7 @@ export async function ReportList({
                 {totals && (
                   <span className="tabular text-sm text-muted">
                     {sortCurrencies(Object.keys(totals.currencies))
-                      .map((cur) => formatMoney(totals.currencies[cur]!.total, cur))
+                      .map((cur) => formatMoney(totals.currencies[cur]!.total, cur, t.lang))
                       .join(" · ")}
                   </span>
                 )}

@@ -1,10 +1,11 @@
 import { Suspense } from "react";
-import { NotificationBanner, NotificationBell, PayoutBanner } from "@/components/notification-bell";
+import { ContextWatcher, NotificationBanner, NotificationBell, PayoutBanner } from "@/components/notification-bell";
 import { OutboxSync } from "@/components/outbox";
 import { APP_NAME } from "@/config/app";
 import { getT } from "@/i18n/server";
 import { getContext } from "@/lib/context";
 import { formatDay, todayInBishkek } from "@/lib/dates";
+import { roleLabel } from "@/lib/job-title";
 import { unreadState } from "@/lib/notifications";
 import { isManagerial } from "@/lib/permissions";
 import { subscriptionStatus, subscriptionTone } from "@/lib/subscription";
@@ -63,11 +64,12 @@ async function HeaderContent() {
       )}
       <div className="flex shrink-0 items-center gap-1">
         {unread && <NotificationBell initial={unread} />}
+        {unread && <ContextWatcher initial={unread} />}
         <AccountMenu
           name={user.name}
           login={user.login}
           isAdmin={user.isAdmin}
-          roleLabel={current ? t.roles[current.role] : user.isAdmin ? t.roles.ADMIN : ""}
+          roleLabel={current ? roleLabel(t, current.role, current.title) : user.isAdmin ? t.roles.ADMIN : ""}
         />
       </div>
     </>
@@ -141,7 +143,10 @@ async function Nav() {
       { href: "/stats", label: t.nav.today, icon: "chart" },
       { href: "/reports", label: t.nav.reports, icon: "receipt" },
       { href: "/report/new", label: t.nav.newReport, icon: "plusBare", center: true },
-      { href: "/team", label: t.nav.team, icon: "users" },
+      // Владельцу важнее зарплата (ставки, выплаты); «Команда» у него — в «Ещё» (TZ 12д Е1)
+      current.role === "OWNER"
+        ? { href: "/payroll", label: t.nav.payroll, icon: "wallet" }
+        : { href: "/team", label: t.nav.team, icon: "users" },
       { href: "/settings", label: t.nav.settings, icon: "menu" },
     ];
   } else {

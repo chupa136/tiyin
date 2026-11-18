@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/components/app-dialog";
 import { useActionState, useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
 import { Button, Card, ErrorText, Field, Input } from "@/components/ui";
@@ -43,8 +44,9 @@ export function SentNotification({ n }: { n: SentItem }) {
           type="button"
           className="text-danger"
           disabled={deleting}
-          onClick={() => {
-            if (window.confirm(t.admin.notifyConfirmDelete(n.title))) startDelete(() => deleteNotificationAction(n.id));
+          onClick={async () => {
+            if (await askConfirm({ text: t.admin.notifyConfirmDelete(n.title), ok: t.admin.notifyDelete, tone: "danger" }))
+              startDelete(() => deleteNotificationAction(n.id));
           }}
         >
           {t.admin.notifyDelete}

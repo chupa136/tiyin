@@ -70,7 +70,7 @@ export async function ReportDetail({ id, actor, backHref }: { id: string; actor:
 
       <Card className="flex flex-col gap-2">
         <div className={`tabular text-3xl font-bold ${report.deletedAt ? "line-through opacity-60" : ""}`}>
-          {formatMoney(report.amount, report.currency)}
+          {formatMoney(report.amount, report.currency, t.lang)}
         </div>
         <div>
           {t.paymentTypes[report.paymentTypeCode] ?? report.paymentTypeCode} · {report.master.name}
@@ -141,7 +141,7 @@ async function History({ revisions, current }: { revisions: Revision[]; current:
   const fmt = (s: ReportSnapshot, field: keyof ReportSnapshot): string => {
     switch (field) {
       case "amount":
-        return formatMoney(s.amount, s.currency);
+        return formatMoney(s.amount, s.currency, t.lang);
       case "currency":
         return currencyName(t, s.currency);
       case "paymentTypeCode":

@@ -1,11 +1,12 @@
 import "server-only";
 import type { Role } from "@prisma/client";
-import { dayToDbDate, dbDateToDay, type DayString } from "@/lib/dates";
+import { businessDayOf, dayToDbDate, dbDateToDay, type DayString } from "@/lib/dates";
 import { db } from "@/lib/db";
 import type { Period } from "@/lib/period";
 import {
   computeBalance,
   computePayroll,
+  payoutsInPeriod,
   rateFor,
   seesBalance,
   type Balance,
@@ -22,7 +23,12 @@ export type PayrollPerson = {
   active: boolean;
   /** Своё решение владельца: null — как у всех в точке */
   seesBalanceOwn: boolean | null;
+  /** Должность словами (Membership.title), null — по роли */
+  title: string | null;
 };
+
+/** Выплаты за период: выплачено (подтверждено) и ждёт ответа. */
+export type PeriodPaid = { paid: Record<string, number>; pending: Record<string, number> };
 
 export type PayoutItem = {
   id: string;
@@ -33,6 +39,8 @@ export type PayoutItem = {
   createdAt: Date;
   answeredAt: Date | null;
   by: string;
+  editedAt: Date | null;
+  editedBy: string | null;
 };
 
 const toRow = (r: {
@@ -52,7 +60,7 @@ export async function loadPayroll(organizationId: string, period: Period, today:
   const [members, rateRecords, groups, history] = await Promise.all([
     db.membership.findMany({
       where: { organizationId, role: { not: "OWNER" } },
-      select: { role: true, active: true, seesBalance: true, user: { select: { id: true, name: true } } },
+      select: { role: true, title: true, active: true, seesBalance: true, user: { select: { id: true, name: true } } },
     }),
     db.payRate.findMany({ where: { organizationId }, orderBy: { effectiveFrom: "asc" } }),
     db.report.groupBy({
@@ -86,7 +94,14 @@ export async function loadPayroll(organizationId: string, period: Period, today:
   const withStats = new Set(stats.map((s) => s.userId));
   const people: PayrollPerson[] = members
     .filter((m) => m.active || withStats.has(m.user.id))
-    .map((m) => ({ userId: m.user.id, name: m.user.name, role: m.role, active: m.active, seesBalanceOwn: m.seesBalance }))
+    .map((m) => ({
+      userId: m.user.id,
+      name: m.user.name,
+      role: m.role,
+      title: m.title,
+      active: m.active,
+      seesBalanceOwn: m.seesBalance,
+    }))
     .sort((a, b) => (a.role === b.role ? a.name.localeCompare(b.name, "ru") : a.role === "MANAGER" ? -1 : 1));
 
   const lines = new Map<string, PayLine>(
@@ -106,14 +121,19 @@ export async function loadPayroll(organizationId: string, period: Period, today:
   const [accrued, payouts, org] = await Promise.all([
     accruedAllTime(organizationId, people.map((p) => p.userId), rows, today),
     db.payout.findMany({
-      where: { organizationId },
+      where: { organizationId, deletedAt: null },
       orderBy: { createdAt: "desc" },
-      select: { userId: true, amount: true, currency: true, status: true },
+      select: { userId: true, amount: true, currency: true, status: true, createdAt: true },
     }),
     db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { staffSeesBalance: true } }),
   ]);
   const balances = new Map<string, Balance>(
     people.map((p) => [p.userId, computeBalance(accrued.get(p.userId) ?? {}, payouts.filter((x) => x.userId === p.userId))]),
+  );
+  // Выплачено за выбранный период (по дню выплаты)
+  const withDay = payouts.map((x) => ({ ...x, day: businessDayOf(x.createdAt) }));
+  const periodPaid = new Map<string, PeriodPaid>(
+    people.map((p) => [p.userId, payoutsInPeriod(withDay.filter((x) => x.userId === p.userId), period.from, period.to)]),
   );
   // Последняя выплата отклонена — владельцу видно отдельным цветом
   const lastStatus = new Map<string, PayoutStatus>();
@@ -123,6 +143,7 @@ export async function loadPayroll(organizationId: string, period: Period, today:
     people,
     lines,
     balances,
+    periodPaid,
     lastStatus,
     staffSeesBalance: org.staffSeesBalance,
     defaultNow,
@@ -177,15 +198,15 @@ export async function loadPersonPay(organizationId: string, userId: string, peri
   const [member, org, rateRecords, payoutRows] = await Promise.all([
     db.membership.findUnique({
       where: { userId_organizationId: { userId, organizationId } },
-      select: { role: true, active: true, seesBalance: true, user: { select: { name: true, login: true } } },
+      select: { role: true, title: true, active: true, seesBalance: true, user: { select: { name: true, login: true } } },
     }),
     db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { staffSeesBalance: true } }),
     db.payRate.findMany({ where: { organizationId }, orderBy: { effectiveFrom: "asc" } }),
     db.payout.findMany({
-      where: { organizationId, userId },
+      where: { organizationId, userId, deletedAt: null },
       orderBy: { createdAt: "desc" },
       take: 200,
-      include: { createdBy: { select: { name: true } } },
+      include: { createdBy: { select: { name: true } }, editedBy: { select: { name: true } } },
     }),
   ]);
   if (!member || member.role === "OWNER") return null;
@@ -205,23 +226,34 @@ export async function loadPersonPay(organizationId: string, userId: string, peri
     createdAt: p.createdAt,
     answeredAt: p.answeredAt,
     by: p.createdBy.name,
+    editedAt: p.editedAt,
+    editedBy: p.editedBy?.name ?? null,
   }));
   // Для остатка нужны все выплаты, а не только последние 200 в списке
   const allPayouts =
     payoutRows.length < 200
       ? payouts
-      : await db.payout.findMany({ where: { organizationId, userId }, select: { amount: true, currency: true, status: true } });
+      : await db.payout.findMany({
+          where: { organizationId, userId, deletedAt: null },
+          select: { amount: true, currency: true, status: true },
+        });
   const own = rows.filter((r) => r.userId === userId && r.effectiveFrom <= today).at(-1);
 
   return {
     name: member.user.name,
     login: member.user.login,
     role: member.role,
+    title: member.title,
     active: member.active,
     seesBalanceOwn: member.seesBalance,
     staffSeesBalance: org.staffSeesBalance,
     visible: seesBalance(org.staffSeesBalance, member.seesBalance),
     line,
+    periodPaid: payoutsInPeriod(
+      payouts.map((p) => ({ ...p, day: businessDayOf(p.createdAt) })),
+      period.from,
+      period.to,
+    ),
     balance: computeBalance(accrued.get(userId) ?? {}, allPayouts),
     payouts,
     rateNow: rateFor(rows, userId, today),
@@ -237,4 +269,35 @@ export async function canSeeOwnPay(organizationId: string, userId: string): Prom
   });
   if (!m || !m.active || m.role === "OWNER") return false;
   return seesBalance(m.organization.staffSeesBalance, m.seesBalance);
+}
+
+/**
+ * Остаток человека в валюте без одной выплаты (её правят) — для предупреждения «больше остатка» (TZ 12д Г2).
+ */
+export async function leftInCurrency(
+  organizationId: string,
+  userId: string,
+  currency: string,
+  today: DayString,
+  excludePayoutId?: string,
+): Promise<number> {
+  const rows = (await db.payRate.findMany({ where: { organizationId }, orderBy: { effectiveFrom: "asc" } })).map(toRow);
+  const [accrued, payouts] = await Promise.all([
+    accruedAllTime(organizationId, [userId], rows, today),
+    db.payout.findMany({
+      where: { organizationId, userId, deletedAt: null, ...(excludePayoutId ? { id: { not: excludePayoutId } } : {}) },
+      select: { amount: true, currency: true, status: true },
+    }),
+  ]);
+  return computeBalance(accrued.get(userId) ?? {}, payouts).left[currency] ?? 0;
+}
+
+/** Первый день, с которого есть данные точки (отчёт или ставка) — для «Всё время». */
+export async function firstPayDay(organizationId: string): Promise<DayString | null> {
+  const [report, rate] = await Promise.all([
+    db.report.findFirst({ where: { organizationId, deletedAt: null }, orderBy: { businessDate: "asc" }, select: { businessDate: true } }),
+    db.payRate.findFirst({ where: { organizationId }, orderBy: { effectiveFrom: "asc" }, select: { effectiveFrom: true } }),
+  ]);
+  const days = [report?.businessDate, rate?.effectiveFrom].filter((d): d is Date => !!d).map(dbDateToDay);
+  return days.length ? days.sort()[0]! : null;
 }

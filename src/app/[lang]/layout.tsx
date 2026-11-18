@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Suspense } from "react";
+import { AppDialogHost } from "@/components/app-dialog";
 import { OfflineNavigation } from "@/components/offline-navigation";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { APP_NAME } from "@/config/app";
@@ -45,7 +46,11 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   return (
     <html lang={current} className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
-        <I18nProvider lang={current}>{children}</I18nProvider>
+        <I18nProvider lang={current}>
+          {children}
+          {/* Окна «Да / Отмена» в стиле приложения (вместо window.confirm) */}
+          <AppDialogHost />
+        </I18nProvider>
         {/* Читает адрес страницы — по правилам Next 16 такое в корневом макете только внутри Suspense */}
         <Suspense fallback={null}>
           <ServiceWorkerRegister />

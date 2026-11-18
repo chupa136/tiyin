@@ -11,6 +11,7 @@ const items = (t: Dictionary) => [
   { href: "/admin/reports", label: t.admin.nav.reports },
   { href: "/admin/users", label: t.admin.nav.users },
   { href: "/admin/notify", label: t.admin.nav.notify },
+  { href: "/admin/payouts", label: t.admin.nav.payouts },
   { href: "/admin/feedback", label: t.admin.nav.feedback },
   { href: "/admin/log", label: t.admin.nav.log },
 ];

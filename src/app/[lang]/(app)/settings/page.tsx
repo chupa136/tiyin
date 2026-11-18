@@ -4,6 +4,7 @@ import { LangSwitcher } from "@/components/lang-switcher";
 import { Card, PageTitle, Skeleton, buttonClass } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { getContext } from "@/lib/context";
+import { roleLabel } from "@/lib/job-title";
 import { canSeeOwnPay } from "@/lib/payroll-data";
 import { LogoutButton } from "./logout-button";
 
@@ -56,22 +57,24 @@ async function InvitationsLink() {
   );
 }
 
-/** Зарплата — владельцу; «Мои деньги» — сотруднику, если владелец не выключил. */
+/** Команда — владельцу; «Мои деньги» (или «Мои выплаты», если владелец выключил) — сотруднику. */
 async function PayrollLink() {
   const t = await getT();
   const { user, current } = await getContext();
   if (!current) return null;
   if (current.role === "OWNER") {
+    // «Зарплата» у владельца в нижнем меню, а «Команда» — здесь (TZ 12д Е1)
     return (
-      <Link href="/payroll" className={buttonClass("secondary")}>
-        {t.settings.payroll}
+      <Link href="/team" className={buttonClass("secondary")}>
+        {t.settings.team}
       </Link>
     );
   }
-  if (!(await canSeeOwnPay(current.organizationId, user.id))) return null;
+  // Выключено владельцем — всё равно «Мои выплаты» (только список выплат, TZ 12д Г3)
+  const sees = await canSeeOwnPay(current.organizationId, user.id);
   return (
     <Link href="/my-pay" className={buttonClass("secondary")}>
-      {t.settings.myPay}
+      {sees ? t.settings.myPay : t.settings.myPayouts}
     </Link>
   );
 }
@@ -111,7 +114,7 @@ async function Account() {
         <ul className="mt-2 text-sm">
           {memberships.map((m) => (
             <li key={m.organizationId}>
-              {m.orgName} — {t.roles[m.role]}
+              {m.orgName} — {roleLabel(t, m.role, m.title)}
             </li>
           ))}
         </ul>

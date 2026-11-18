@@ -164,3 +164,38 @@ describe("seesBalance", () => {
     expect(seesBalance(false, true)).toBe(true);
   });
 });
+
+import { overLeft, payoutsInPeriod } from "./payroll";
+describe("payoutsInPeriod", () => {
+  it("только дни периода, отклонённые не считаются", () => {
+    const r = payoutsInPeriod(
+      [
+        { day: "2026-11-01", amount: 100, currency: "KGS", status: "ACCEPTED" },
+        { day: "2026-11-30", amount: 50, currency: "KGS", status: "PENDING" },
+        { day: "2026-10-31", amount: 999, currency: "KGS", status: "ACCEPTED" },
+        { day: "2026-11-10", amount: 777, currency: "KGS", status: "REJECTED" },
+      ],
+      "2026-11-01",
+      "2026-11-30",
+    );
+    expect(r).toEqual({ paid: { KGS: 100 }, pending: { KGS: 50 } });
+  });
+});
+
+describe("overLeft", () => {
+  it("на сколько выплата больше остатка", () => {
+    expect(overLeft(1000, 500)).toBe(0);
+    expect(overLeft(1000, 1000)).toBe(0);
+    expect(overLeft(1000, 1500)).toBe(500);
+    expect(overLeft(0, 300)).toBe(300);
+    expect(overLeft(-200, 300)).toBe(500);
+  });
+});
+
+import { splitLeft } from "./payroll";
+describe("splitLeft", () => {
+  it("плюс — должны, минус — переплата по модулю, ноль — никуда", () => {
+    expect(splitLeft({ KGS: 1000, USD: -50, EUR: 0 })).toEqual({ owed: { KGS: 1000 }, over: { USD: 50 } });
+    expect(splitLeft({ KGS: -131_580_00 })).toEqual({ owed: {}, over: { KGS: 131_580_00 } });
+  });
+});

@@ -1,6 +1,6 @@
 // Админ: подписка (красная полоса у владельца), уведомления в колокольчик, добавить сотрудника в точку.
 import { expect, test } from "@playwright/test";
-import { db, login, logout, userId } from "./helpers";
+import { confirmAppDialog, db, login, logout, userId } from "./helpers";
 
 test("подписка: просрочено → красная полоса у владельца; +1 месяц → полосы нет", async ({ page }) => {
   // Срок в прошлом ставим напрямую (как будто месяц прошёл)
@@ -85,7 +85,6 @@ test("админ исправляет отправленное (снова го�
   // Удаление — пропадает у получателя
   await login(page, "admin");
   await page.getByRole("link", { name: "Уведомления" }).click();
-  page.once("dialog", (d) => void d.accept());
   await page
     .locator("div")
     .filter({ hasText: "Собрание перенесли" })
@@ -93,6 +92,7 @@ test("админ исправляет отправленное (снова го�
     .last()
     .getByRole("button", { name: "Удалить" })
     .click();
+  await confirmAppDialog(page, "Удалить");
   await expect(page.getByText("Собрание перенесли", { exact: true })).toHaveCount(0);
   expect(await db.notification.count({ where: { title: "Собрание перенесли" } })).toBe(0);
   await logout(page);
@@ -111,12 +111,32 @@ test("админ добавляет мастера в точку — тот вх
   const dialog = page.locator("dialog[open]");
   await dialog.getByLabel("Имя").fill("Новый Мастер");
   await dialog.getByLabel(/^Логин/).fill(loginName);
+  await dialog.getByLabel("Временный пароль").fill("start-123");
   await dialog.getByRole("button", { name: "Создать" }).click();
   await expect(dialog.getByText("Сотрудник добавлен")).toBeVisible();
-  const [, password] = (await dialog.locator(".font-mono").innerText()).trim().split(" / ");
+  await expect(dialog.locator(".font-mono")).toHaveText(`${loginName} / start-123`);
   await dialog.getByRole("button", { name: "Назад" }).click();
   await logout(page);
 
-  await login(page, loginName, password);
+  // Вошёл паролем, который вписал админ
+  await login(page, loginName, "start-123");
   await expect(page).toHaveURL(/\/settings\/password/);
+});
+
+test("отчёты в админке: заголовок «Сумма» → «Сначала большие» — по убыванию по всем отчётам; фильтр по типу", async ({ page }) => {
+  await login(page, "admin");
+  await expect(page).toHaveURL(/\/admin/);
+  await page.goto("/admin/reports?from=2026-01-01&to=2026-12-31");
+  await page.locator("thead").getByRole("button", { name: /Сумма/ }).click();
+  await page.getByRole("menuitem", { name: "Сначала большие" }).click();
+  await expect(page).toHaveURL(/sort=amount&dir=desc/);
+  const max = await db.report.aggregate({ _max: { amount: true }, where: { currency: "KGS" } });
+  // Первая строка — самая большая сумма
+  const first = await page.locator("tbody tr").first().locator("td").nth(3).innerText();
+  expect(Number(first.replace(/\D/g, ""))).toBeGreaterThanOrEqual(Math.floor((max._max.amount ?? 0) / 100));
+
+  await page.locator("thead").getByRole("button", { name: /Тип/ }).click();
+  await page.getByRole("menuitem", { name: "Наличные" }).click();
+  await expect(page).toHaveURL(/type=CASH/);
+  await expect(page.locator("tbody tr td:nth-child(5)").filter({ hasNotText: "Наличные" })).toHaveCount(0);
 });

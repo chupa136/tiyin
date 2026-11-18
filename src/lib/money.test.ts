@@ -62,3 +62,11 @@ describe("parseAmountOrZero", () => {
     expect(parseAmountOrZero("abc")).toBeNull();
   });
 });
+
+describe("formatMoney по языку", () => {
+  it("в английском сом латиницей, остальное как было", () => {
+    expect(formatMoney(150000, "KGS", "en")).toBe("1 500 som");
+    expect(formatMoney(150000, "KGS", "ky")).toBe("1 500 сом");
+    expect(formatMoney(2050, "USD", "en")).toBe("$20,50");
+  });
+});

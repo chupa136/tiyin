@@ -39,7 +39,8 @@ export const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 
 // Хранение фото по возрасту (scripts/photo-maintenance.ts, запускать раз в сутки):
 // первые дни — как загружено (≤300 КБ); потом пережимаем сильно (их почти не смотрят);
-// после photoRetentionDays точки (90) — удаляем файл, в отчёте остаётся «фото удалено по сроку».
+// фото за месяцы старше photoRetentionMonths точки (3: текущий + 2 предыдущих) — удаляем файл,
+// в отчёте остаётся «фото удалено по сроку».
 export const PHOTO_COMPRESS_AFTER_DAYS = 3;
 export const PHOTO_ARCHIVE_MAX_SIDE = 800;
 export const PHOTO_ARCHIVE_QUALITY = 45;

@@ -2,16 +2,18 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { BalanceCard, Breakdown, PayoutList, PayPeriodBar, payPeriod, rateSummary } from "@/components/payroll";
+import { PayoutButton } from "@/components/payout-form";
+import { BalanceCard, Breakdown, isAllTime, PayoutList, PayPeriodBar, payPeriod, rateSummary } from "@/components/payroll";
 import { ReportList } from "@/components/reports";
 import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { getContext } from "@/lib/context";
 import { todayInBishkek } from "@/lib/dates";
-import { loadPersonPay } from "@/lib/payroll-data";
+import { roleLabel } from "@/lib/job-title";
+import { firstPayDay, loadPersonPay } from "@/lib/payroll-data";
 import { periodQuery } from "@/lib/period";
 import { REPORTS_PAGE, limitFromParam, listOrgReports, orgDayTotals, usedCurrencies } from "@/lib/queries";
-import { PayoutButton, PersonSeesPicker } from "../rate-form";
+import { PersonSeesPicker } from "../rate-form";
 
 export default function PersonPayPage({ params, searchParams }: PageProps<"/[lang]/payroll/[userId]">) {
   return (
@@ -34,7 +36,8 @@ async function PersonPay({
   const [{ userId }, sp] = await Promise.all([params, searchParams]);
   if (!current || current.role !== "OWNER") redirect("/");
   const today = todayInBishkek();
-  const period = payPeriod(sp, today);
+  const all = isAllTime(sp);
+  const period = payPeriod(sp, today, all ? await firstPayDay(current.organizationId) : null);
   const limit = limitFromParam(sp.limit);
   const orgId = current.organizationId;
 
@@ -44,7 +47,7 @@ async function PersonPay({
     orgDayTotals(orgId, period, { masterId: userId }),
     usedCurrencies(orgId),
   ]);
-  const back = `/payroll?${new URLSearchParams(periodQuery(period))}`;
+  const back = all ? "/payroll?all=1" : `/payroll?${new URLSearchParams(periodQuery(period))}`;
   if (!person) {
     return (
       <>
@@ -65,18 +68,18 @@ async function PersonPay({
       </Link>
       <PageTitle aside={!person.active ? <Badge>{t.team.inactive}</Badge> : undefined}>{person.name}</PageTitle>
       <p className="-mt-3 text-sm text-muted">
-        {t.roles[person.role]} · {t.payroll.rate}: {rateSummary(t, person.rateNow)}
+        {roleLabel(t, person.role, person.title)} · {t.payroll.rate}: {rateSummary(t, person.rateNow)}
         {!person.hasOwnRate && ` (${t.payroll.asDefault})`}
       </p>
 
       <BalanceCard balance={person.balance} />
-      <PayoutButton userId={userId} name={person.name} currencies={currencies} />
+      <PayoutButton userId={userId} name={person.name} currencies={currencies} left={person.balance.left} />
 
-      <PayPeriodBar period={period} today={today} path={path} />
+      <PayPeriodBar period={period} today={today} path={path} all={all} />
       <h2 className="px-1 text-lg font-semibold">{t.payroll.breakdown}</h2>
-      <Breakdown line={person.line} />
+      <Breakdown line={person.line} paid={person.periodPaid} />
 
-      <PayoutList payouts={person.payouts} />
+      <PayoutList payouts={person.payouts} manage={{ mode: "owner", currencies, left: person.balance.left }} />
 
       <Card className="flex flex-col gap-2">
         <div className="font-semibold">{t.payroll.personSees}</div>

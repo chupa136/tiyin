@@ -1,12 +1,13 @@
 "use client";
 
+import { askConfirm } from "@/components/app-dialog";
 import type { Role } from "@prisma/client";
 import { useActionState, useState, useTransition } from "react";
 import { RoleChange } from "@/components/role-change";
 import { LazyDialog } from "@/components/lazy-dialog";
 import { Button, ErrorText, Field, Input, SuccessText } from "@/components/ui";
 import { useT } from "@/i18n/client";
-import { Credentials } from "../(app)/team/team-forms";
+import { Credentials, JobTitleField, TempPasswordField } from "../(app)/team/team-forms";
 import {
   adminAddMemberAction,
   adminResetPasswordAction,
@@ -41,6 +42,7 @@ export function CreateBusinessForm() {
         <Field label={t.admin.ownerLogin} hint={t.team.loginHint}>
           <Input name="ownerLogin" required {...loginInput} />
         </Field>
+        <TempPasswordField />
         <ErrorText>{state.error}</ErrorText>
         {state.created && (
           <>
@@ -83,6 +85,7 @@ export function ResetPasswordForm() {
         <Field label={t.admin.userLogin}>
           <Input name="login" required {...loginInput} />
         </Field>
+        <TempPasswordField />
         <ErrorText>{state.error}</ErrorText>
         {state.password && (
           <>
@@ -102,6 +105,7 @@ export function ResetPasswordForm() {
 export function ResetPasswordButton({ userId, name }: { userId: string; name: string }) {
   const t = useT();
   const [isOpen, setOpen] = useState(false);
+  const [temp, setTemp] = useState("");
   const [state, setState] = useState<AdminState>({});
   const [pending, start] = useTransition();
 
@@ -111,6 +115,7 @@ export function ResetPasswordButton({ userId, name }: { userId: string; name: st
         type="button"
         onClick={() => {
           setState({});
+          setTemp("");
           setOpen(true);
         }}
         className="rounded-xl border border-border px-2.5 py-1 text-xs font-medium transition hover:bg-surface-2 active:scale-95"
@@ -126,7 +131,12 @@ export function ResetPasswordButton({ userId, name }: { userId: string; name: st
               <Credentials password={state.password} />
             </>
           ) : (
-            <p className="text-sm text-muted">{t.team.confirmReset(name)}</p>
+            <>
+              <p className="text-sm text-muted">{t.team.confirmReset(name)}</p>
+              <Field label={t.team.tempPassword} hint={t.team.tempPasswordHint}>
+                <Input value={temp} onChange={(e) => setTemp(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={100} />
+              </Field>
+            </>
           )}
           <ErrorText>{state.error}</ErrorText>
           <div className="flex justify-end gap-2">
@@ -137,7 +147,7 @@ export function ResetPasswordButton({ userId, name }: { userId: string; name: st
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => start(async () => setState(await resetPasswordByIdAction(userId)))}
+                onClick={() => start(async () => setState(await resetPasswordByIdAction(userId, temp)))}
                 className="rounded-2xl bg-danger px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
               >
                 {pending ? t.common.loading : t.team.resetPassword}
@@ -230,7 +240,7 @@ export function SubscriptionControls({
           <button
             type="button"
             disabled={pending}
-            onClick={() => window.confirm(t.admin.subConfirmClear) && run("clear")}
+            onClick={async () => (await askConfirm({ text: t.admin.subConfirmClear, ok: t.admin.subClear, tone: "danger" })) && run("clear")}
             className={`${chipBtn} border-border text-muted hover:bg-surface`}
           >
             {t.admin.subClear}
@@ -270,6 +280,7 @@ function AddMemberForm({ orgId, orgName, onClose }: { orgId: string; orgName: st
   const t = useT();
   const [state, action, pending] = useActionState<AddMemberState, FormData>(adminAddMemberAction.bind(null, orgId), {});
   const [role, setRole] = useState<"MASTER" | "MANAGER">("MASTER");
+  const [mode, setMode] = useState<"new" | "invite">("new");
   const done = !!state.created || !!state.invited;
   return (
     <div className="flex flex-col gap-3 p-5">
@@ -287,16 +298,35 @@ function AddMemberForm({ orgId, orgName, onClose }: { orgId: string; orgName: st
           <Credentials login={state.created.login} password={state.created.password} />
         </>
       ) : state.invited ? (
-        <SuccessText>{t.admin.memberInvited}</SuccessText>
+        <SuccessText>{state.invitedName ? t.admin.inviteSent(state.invitedName) : t.admin.memberInvited}</SuccessText>
       ) : (
         <form action={action} className="flex flex-col gap-3">
-          <p className="text-sm text-muted">{t.admin.addMemberHint}</p>
-          <Field label={t.team.name}>
-            <Input name="name" />
-          </Field>
-          <Field label={t.team.login} hint={t.team.loginHint}>
+          {/* Явный выбор: завести нового человека или пригласить того, у кого уже есть аккаунт (TZ 12д Е2) */}
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1" role="radiogroup" aria-label={t.admin.addMember}>
+            {(["new", "invite"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mode === m}
+                onClick={() => setMode(m)}
+                className={`min-h-10 rounded-xl px-2 text-sm font-semibold transition ${mode === m ? "bg-surface text-accent shadow-card" : "text-muted"}`}
+              >
+                {m === "new" ? t.admin.addModeNew : t.admin.addModeInvite}
+              </button>
+            ))}
+          </div>
+          <input type="hidden" name="mode" value={mode} />
+          <p className="text-sm text-muted">{mode === "new" ? t.admin.addMemberHint : t.team.inviteHint}</p>
+          {mode === "new" && (
+            <Field label={t.team.name}>
+              <Input name="name" />
+            </Field>
+          )}
+          <Field label={t.team.login} hint={mode === "new" ? t.team.loginHint : undefined}>
             <Input name="login" required {...loginInput} />
           </Field>
+          {mode === "new" && <TempPasswordField />}
           <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1" role="radiogroup" aria-label={t.team.role}>
             {(["MASTER", "MANAGER"] as const).map((r) => (
               <button
@@ -312,9 +342,10 @@ function AddMemberForm({ orgId, orgName, onClose }: { orgId: string; orgName: st
             ))}
           </div>
           <input type="hidden" name="role" value={role} />
+          <JobTitleField />
           <ErrorText>{state.error}</ErrorText>
           <Button type="submit" disabled={pending}>
-            {pending ? t.common.loading : t.team.create}
+            {pending ? t.common.loading : mode === "new" ? t.team.create : t.team.invite}
           </Button>
         </form>
       )}

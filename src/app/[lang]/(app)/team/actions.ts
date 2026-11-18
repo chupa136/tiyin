@@ -1,15 +1,24 @@
 "use server";
 
+import { PASSWORD_MIN_LENGTH } from "@/config/app";
 import type { Role } from "@prisma/client";
 import { refresh } from "next/cache";
 import { getT } from "@/i18n/server";
 import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
 import { canChangeRole, canManageMember, canResetPassword } from "@/lib/permissions";
-import { LOGIN_RE, generatePassword, hashPassword, normalizeLogin } from "@/lib/password";
+import { LOGIN_RE, chosenPassword, hashPassword, normalizeLogin } from "@/lib/password";
+import { inviteToOrg } from "@/lib/invitations";
+import { normalizeTitle } from "@/lib/job-title";
 import { businessesOf } from "@/lib/queries";
 
-export type CreateMemberState = { error?: string; created?: { name: string; login: string; password: string } };
+export type CreateMemberState = {
+  error?: string;
+  created?: { name: string; login: string; password: string };
+  /** Вписанное при ошибке — форма покажет его снова (React сбрасывает форму после отправки) */
+  values?: { name: string; login: string; title: string };
+  at?: number;
+};
 export type SimpleState = { error?: string; ok?: boolean; password?: string };
 
 function parseRole(v: FormDataEntryValue | null): Role | null {
@@ -46,13 +55,20 @@ export async function createMemberAction(_prev: CreateMemberState, formData: For
   const name = String(formData.get("name") ?? "").trim();
   const login = normalizeLogin(String(formData.get("login") ?? ""));
   const role = parseRole(formData.get("role"));
+  const title = normalizeTitle(formData.get("title"));
+  const fail = (error: string): CreateMemberState => ({
+    error,
+    values: { name, login, title: String(formData.get("title") ?? "") },
+    at: Date.now(),
+  });
 
-  if (!name) return { error: t.team.invalidName };
-  if (!LOGIN_RE.test(login)) return { error: t.team.invalidLogin };
-  if (!role || !canManageMember(actor, orgId, role)) return { error: t.common.forbidden };
-  if (await db.user.findUnique({ where: { login }, select: { id: true } })) return { error: t.team.loginTaken };
+  if (!name) return fail(t.team.invalidName);
+  if (!LOGIN_RE.test(login)) return fail(t.team.invalidLogin);
+  if (!role || !canManageMember(actor, orgId, role)) return fail(t.common.forbidden);
+  if (await db.user.findUnique({ where: { login }, select: { id: true } })) return fail(t.team.loginTaken);
 
-  const password = generatePassword();
+  const password = chosenPassword(formData.get("tempPassword"));
+  if (!password) return fail(t.password.tooShort(PASSWORD_MIN_LENGTH));
   await db.user.create({
     data: {
       login,
@@ -60,14 +76,14 @@ export async function createMemberAction(_prev: CreateMemberState, formData: For
       passwordHash: await hashPassword(password),
       mustChangePassword: true,
       lastOrganizationId: orgId,
-      memberships: { create: { organizationId: orgId, role } },
+      memberships: { create: { organizationId: orgId, role, title } },
     },
   });
   refresh();
   return { created: { name, login, password } };
 }
 
-export async function resetPasswordAction(targetUserId: string): Promise<SimpleState> {
+export async function resetPasswordAction(targetUserId: string, tempPassword = ""): Promise<SimpleState> {
   const t = await getT();
   const m = await manageableMember(targetUserId);
   if (!m || !m.active) return { error: t.common.forbidden };
@@ -75,7 +91,8 @@ export async function resetPasswordAction(targetUserId: string): Promise<SimpleS
   const businesses = (await businessesOf([targetUserId])).get(targetUserId) ?? [];
   if (!canResetPassword(actor, orgId, m.role, businessId, businesses)) return { error: t.team.resetOtherBusiness };
 
-  const password = generatePassword();
+  const password = chosenPassword(tempPassword);
+  if (!password) return { error: t.password.tooShort(PASSWORD_MIN_LENGTH) };
   await db.$transaction([
     db.user.update({
       where: { id: targetUserId },
@@ -114,22 +131,31 @@ export async function deactivateMemberAction(targetUserId: string): Promise<Simp
 
 export async function inviteAction(_prev: SimpleState, formData: FormData): Promise<SimpleState> {
   const t = await getT();
-  const { actor, orgId, userId } = await orgScope();
+  const { actor, orgId } = await orgScope();
+  const { user } = await getContext();
   const login = normalizeLogin(String(formData.get("login") ?? ""));
   const role = parseRole(formData.get("role"));
   if (!role || !canManageMember(actor, orgId, role)) return { error: t.common.forbidden };
+  // Приглашённому сразу уходит уведомление в колокольчик (TZ 12д Е3)
+  const r = await inviteToOrg(t, {
+    orgId,
+    login,
+    role,
+    title: normalizeTitle(formData.get("title")),
+    invitedById: user.id,
+    invitedByName: user.name,
+  });
+  if (r.error) return { error: r.error };
+  refresh();
+  return { ok: true };
+}
 
-  const target = await db.user.findUnique({ where: { login }, select: { id: true } });
-  if (!target) return { error: t.team.userNotFound };
-
-  const [membership, pending] = await Promise.all([
-    db.membership.findUnique({ where: { userId_organizationId: { userId: target.id, organizationId: orgId } } }),
-    db.invitation.findFirst({ where: { invitedUserId: target.id, organizationId: orgId, status: "PENDING" } }),
-  ]);
-  if (membership?.active) return { error: t.team.alreadyMember };
-  if (pending) return { error: t.team.alreadyInvited };
-
-  await db.invitation.create({ data: { organizationId: orgId, invitedUserId: target.id, role, invitedById: userId } });
+/** Должность словами (TZ 12д Е4): тот, кто может управлять человеком. Пусто — снова «Мастер»/«Управляющий». */
+export async function setTitleAction(targetUserId: string, title: string): Promise<SimpleState> {
+  const t = await getT();
+  const m = await manageableMember(targetUserId);
+  if (!m || !m.active) return { error: t.common.forbidden };
+  await db.membership.update({ where: { id: m.id }, data: { title: normalizeTitle(title) } });
   refresh();
   return { ok: true };
 }

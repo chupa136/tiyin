@@ -9,19 +9,25 @@ export default async function PasswordPage() {
   return (
     <>
       <PageTitle>{t.password.changeTitle}</PageTitle>
+      {/* Форма зависит от того, обязательная ли смена, — поэтому вместе с проверкой пользователя */}
       <Suspense fallback={null}>
-        <MustChangeNotice />
+        <PasswordBlock />
       </Suspense>
-      <Card>
-        <PasswordForm />
-      </Card>
     </>
   );
 }
 
-async function MustChangeNotice() {
+async function PasswordBlock() {
   const t = await getT();
   const user = await requireUser({ allowMustChange: true });
-  if (!user.mustChangePassword) return null;
-  return <p className="rounded-xl bg-warning/10 px-3 py-2 text-sm text-warning">{t.password.mustChange}</p>;
+  return (
+    <>
+      {user.mustChangePassword && (
+        <p className="rounded-xl bg-warning/10 px-3 py-2 text-sm text-warning">{t.password.mustChangeShort}</p>
+      )}
+      <Card>
+        <PasswordForm mustChange={user.mustChangePassword} />
+      </Card>
+    </>
+  );
 }

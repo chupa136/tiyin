@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { answerPayoutAction } from "@/app/[lang]/(app)/actions";
+import { askConfirm } from "@/components/app-dialog";
 import { Icon } from "@/components/icons";
 import { useT } from "@/i18n/client";
 import { formatMoney } from "@/lib/money";
@@ -105,26 +106,65 @@ function PayoutItem({ p }: { p: PendingPayout }) {
   const [pending, start] = useTransition();
   const [hidden, setHidden] = useState(false);
   if (hidden) return null;
-  const answer = (accept: boolean) => {
-    if (!accept && !window.confirm(t.payoutBanner.confirmReject)) return;
+  const answer = async (accept: boolean) => {
+    if (
+      !accept &&
+      !(await askConfirm({ text: t.payoutBanner.confirmReject, ok: t.payoutBanner.reject, cancel: t.common.back, tone: "danger" }))
+    )
+      return;
     start(async () => {
       await answerPayoutAction(p.id, accept);
       setHidden(true);
       payoutAnswered(p.id);
     });
   };
-  const btn = "min-h-10 flex-1 rounded-xl px-3 text-sm font-semibold transition active:scale-95 disabled:opacity-50";
+  // Светло-зелёная карточка (TZ 12д Г1): сумма крупно, от кого, комментарий; «Получил(а)» — главная кнопка
   return (
-    <div role="status" className="flex flex-col gap-2 rounded-2xl bg-accent px-3 py-3 text-accent-foreground shadow-card">
-      <span className="font-semibold">{t.payoutBanner.text(p.from, formatMoney(p.amount, p.currency))}</span>
-      <div className="flex gap-2">
-        <button type="button" disabled={pending} onClick={() => answer(true)} className={`${btn} bg-white text-accent`}>
-          {t.payoutBanner.accept}
-        </button>
-        <button type="button" disabled={pending} onClick={() => answer(false)} className={`${btn} bg-white/20`}>
+    <div role="status" className="flex flex-col gap-3 rounded-3xl border border-accent/30 bg-accent/10 p-4 shadow-card">
+      <div className="flex items-start gap-3">
+        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
+          <Icon name="wallet" className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm text-muted">{t.payoutBanner.from(p.from)}</div>
+          <div className="tabular text-2xl font-bold tracking-tight text-accent">{formatMoney(p.amount, p.currency, t.lang)}</div>
+          {p.comment && <div className="mt-1 break-words text-sm">{p.comment}</div>}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => void answer(false)}
+          className="min-h-11 rounded-2xl border border-border bg-surface text-sm font-semibold text-muted transition active:scale-95 disabled:opacity-50"
+        >
           {t.payoutBanner.reject}
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => void answer(true)}
+          className="min-h-11 rounded-2xl bg-accent text-sm font-semibold text-accent-foreground shadow-card transition active:scale-95 disabled:opacity-50"
+        >
+          {pending ? t.common.loading : t.payoutBanner.accept}
         </button>
       </div>
     </div>
   );
+}
+
+/**
+ * Следит за «отпечатком» ролей и подписки из опроса: админ поменял роль или продлил оплату —
+ * экран обновляется сам, без перезахода (TZ 12д А3, А4).
+ */
+export function ContextWatcher({ initial }: { initial: UnreadState }) {
+  const { stamp } = useUnread(initial);
+  const router = useRouter();
+  const seen = useRef(initial.stamp);
+  useEffect(() => {
+    if (stamp === seen.current) return;
+    seen.current = stamp;
+    router.refresh();
+  }, [stamp, router]);
+  return null;
 }

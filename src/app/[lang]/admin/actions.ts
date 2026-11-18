@@ -2,12 +2,17 @@
 
 import type { Role } from "@prisma/client";
 import { refresh } from "next/cache";
+import { PASSWORD_MIN_LENGTH } from "@/config/app";
 import { getT } from "@/i18n/server";
 import { adminOrNull, logAdmin } from "@/lib/admin";
 import { dayToDbDate, dbDateToDay, formatDay, isValidDay, todayInBishkek } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { LOGIN_RE, generatePassword, hashPassword, normalizeLogin } from "@/lib/password";
+import { LOGIN_RE, chosenPassword, hashPassword, normalizeLogin } from "@/lib/password";
+import { formatMoney } from "@/lib/money";
 import { recipientsByRoles, recipientsInOrg } from "@/lib/notifications";
+import { inviteToOrg } from "@/lib/invitations";
+import { normalizeTitle } from "@/lib/job-title";
+import { deletePayout, editPayout } from "@/lib/payouts";
 import { extendSubscription } from "@/lib/subscription";
 
 export type CreateBusinessState = {
@@ -53,7 +58,8 @@ export async function createBusinessAction(_prev: CreateBusinessState, fd: FormD
   if (!LOGIN_RE.test(login)) return { error: t.team.invalidLogin };
   if (await db.user.findUnique({ where: { login }, select: { id: true } })) return { error: t.team.loginTaken };
 
-  const password = generatePassword();
+  const password = chosenPassword(fd.get("tempPassword"));
+  if (!password) return { error: t.password.tooShort(PASSWORD_MIN_LENGTH) };
   const passwordHash = await hashPassword(password);
   const businessId = await db.$transaction(async (tx) => {
     const owner = await tx.user.create({ data: { login, name: ownerName, passwordHash, mustChangePassword: true } });
@@ -87,16 +93,16 @@ export async function createOrgAction(businessId: string, _prev: AdminState, fd:
 
 /** Сброс пароля любому пользователю (кроме себя): временный пароль, все входы сбрасываются. */
 export async function adminResetPasswordAction(_prev: AdminState, fd: FormData): Promise<AdminState> {
-  return resetPassword(normalizeLogin(text(fd, "login")));
+  return resetPassword(normalizeLogin(text(fd, "login")), text(fd, "tempPassword"));
 }
 
-export async function resetPasswordByIdAction(userId: string): Promise<AdminState> {
+export async function resetPasswordByIdAction(userId: string, tempPassword = ""): Promise<AdminState> {
   const t = await getT();
   const u = await db.user.findUnique({ where: { id: userId }, select: { login: true } });
-  return u ? resetPassword(u.login) : { error: t.team.userNotFound };
+  return u ? resetPassword(u.login, tempPassword) : { error: t.team.userNotFound };
 }
 
-async function resetPassword(login: string): Promise<AdminState> {
+async function resetPassword(login: string, tempPassword: string): Promise<AdminState> {
   const t = await getT();
   const admin = await adminOrNull();
   if (!admin) return forbidden();
@@ -104,7 +110,8 @@ async function resetPassword(login: string): Promise<AdminState> {
   if (!target) return { error: t.team.userNotFound };
   if (target.id === admin.id) return { error: t.admin.resetSelf };
 
-  const password = generatePassword();
+  const password = chosenPassword(tempPassword);
+  if (!password) return { error: t.password.tooShort(PASSWORD_MIN_LENGTH) };
   await db.$transaction([
     db.user.update({
       where: { id: target.id },
@@ -184,6 +191,21 @@ export async function setRoleAction(membershipId: string, role: Role): Promise<A
     if (m.role === role) return { ok: true };
     await db.membership.update({ where: { id: membershipId }, data: { role } });
     return { ok: true, log: ["Изменена роль", "membership", membershipId, `${m.user.name} — ${m.organization.name}: ${t.roles[m.role]} → ${t.roles[role]}`] };
+  });
+}
+
+/** Должность словами (TZ 12д Е4). Пусто — снова по роли. */
+export async function setMemberTitleAction(membershipId: string, title: string): Promise<ActionResult> {
+  const t = await getT();
+  return asAdmin(async () => {
+    const m = await db.membership.findUnique({
+      where: { id: membershipId },
+      select: { user: { select: { name: true } }, organization: { select: { name: true } } },
+    });
+    if (!m) return { error: t.common.error };
+    const value = normalizeTitle(title);
+    await db.membership.update({ where: { id: membershipId }, data: { title: value } });
+    return { ok: true, log: ["Должность", "membership", membershipId, `${m.user.name} — ${m.organization.name}: ${value ?? "—"}`] };
   });
 }
 
@@ -406,7 +428,13 @@ export async function deleteNotificationAction(id: string): Promise<void> {
 
 // ---------- Сотрудник в точку ----------
 
-export type AddMemberState = { error?: string; created?: { name: string; login: string; password: string }; invited?: boolean };
+export type AddMemberState = {
+  error?: string;
+  created?: { name: string; login: string; password: string };
+  invited?: boolean;
+  /** Кого пригласили (для «Приглашение отправлено: …») */
+  invitedName?: string;
+};
 
 /**
  * Админ добавляет человека в точку (когда владелец просит). Новый логин — аккаунт с временным паролем.
@@ -419,28 +447,26 @@ export async function adminAddMemberAction(orgId: string, _prev: AddMemberState,
   const name = text(fd, "name");
   const login = normalizeLogin(text(fd, "login"));
   const role: Role | null = fd.get("role") === "MANAGER" ? "MANAGER" : fd.get("role") === "MASTER" ? "MASTER" : null;
+  const title = normalizeTitle(fd.get("title"));
+  const inviteOnly = fd.get("mode") === "invite";
   if (!role) return { error: t.common.error };
   if (!LOGIN_RE.test(login)) return { error: t.team.invalidLogin };
   const org = await db.organization.findUnique({ where: { id: orgId }, select: { name: true } });
   if (!org) return { error: t.common.error };
 
-  const existing = await db.user.findUnique({ where: { login }, select: { id: true, name: true } });
-  if (existing) {
-    const member = await db.membership.findUnique({
-      where: { userId_organizationId: { userId: existing.id, organizationId: orgId } },
-      select: { active: true },
-    });
-    if (member?.active) return { error: t.team.alreadyMember };
-    const pending = await db.invitation.findFirst({ where: { organizationId: orgId, invitedUserId: existing.id, status: "PENDING" } });
-    if (pending) return { error: t.team.alreadyInvited };
-    await db.invitation.create({ data: { organizationId: orgId, invitedUserId: existing.id, role, invitedById: admin.id } });
-    await logAdmin(admin.id, "Приглашение в точку", "org", orgId, `${org.name} ← ${existing.name} @${login} (${t.roles[role]})`);
+  // «Пригласить по логину» (TZ 12д Е2) — и прежнее: «новый человек» с уже занятым логином тоже уходит приглашением
+  const existing = await db.user.findUnique({ where: { login }, select: { id: true } });
+  if (existing || inviteOnly) {
+    const r = await inviteToOrg(t, { orgId, login, role, title, invitedById: admin.id, invitedByName: admin.name });
+    if (r.error) return { error: r.error };
+    await logAdmin(admin.id, "Приглашение в точку", "org", orgId, `${org.name} ← ${r.name} @${login} (${t.roles[role]})`);
     refresh();
-    return { invited: true };
+    return { invited: true, invitedName: r.name };
   }
 
   if (!name) return { error: t.team.invalidName };
-  const password = generatePassword();
+  const password = chosenPassword(fd.get("tempPassword"));
+  if (!password) return { error: t.password.tooShort(PASSWORD_MIN_LENGTH) };
   const user = await db.user.create({
     data: {
       login,
@@ -448,7 +474,7 @@ export async function adminAddMemberAction(orgId: string, _prev: AddMemberState,
       passwordHash: await hashPassword(password),
       mustChangePassword: true,
       lastOrganizationId: orgId,
-      memberships: { create: { organizationId: orgId, role } },
+      memberships: { create: { organizationId: orgId, role, title } },
     },
   });
   await logAdmin(admin.id, "Добавлен сотрудник", "user", user.id, `${org.name} ← ${name} @${login} (${t.roles[role]})`);
@@ -495,4 +521,40 @@ export async function updateFeedbackAction(id: string, _prev: FeedbackReplyState
   await logAdmin(admin.id, "Отзыв", "feedback", id, `${old.user.name}: ${t.feedback.status[status]}${replyChanged ? " + ответ" : ""}`);
   refresh();
   return { ok: true };
+}
+
+// ---------- Выплаты (TZ 12д Г5) ----------
+
+/** Админ правит любую выплату, в т. ч. подтверждённую. Сотруднику и владельцу — уведомление. */
+export async function adminEditPayoutAction(payoutId: string, _prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const t = await getT();
+  const admin = await adminOrNull();
+  if (!admin) return forbidden();
+  const before = await db.payout.findUnique({ where: { id: payoutId }, select: { amount: true, currency: true, user: { select: { name: true } } } });
+  const r = await editPayout(t, payoutId, { id: admin.id, name: admin.name, isAdmin: true }, fd);
+  if (r.ok && before) {
+    const after = await db.payout.findUnique({ where: { id: payoutId }, select: { amount: true, currency: true } });
+    await logAdmin(
+      admin.id,
+      "Выплата изменена",
+      "payout",
+      payoutId,
+      `${before.user.name}: ${formatMoney(before.amount, before.currency)} → ${after ? formatMoney(after.amount, after.currency) : "?"}`,
+    );
+    refresh();
+  }
+  return r;
+}
+
+export async function adminDeletePayoutAction(payoutId: string): Promise<ActionResult> {
+  const t = await getT();
+  const admin = await adminOrNull();
+  if (!admin) return forbidden();
+  const before = await db.payout.findUnique({ where: { id: payoutId }, select: { amount: true, currency: true, user: { select: { name: true } } } });
+  const r = await deletePayout(t, payoutId, { id: admin.id, name: admin.name, isAdmin: true });
+  if (r.ok && before) {
+    await logAdmin(admin.id, "Выплата удалена", "payout", payoutId, `${before.user.name}: ${formatMoney(before.amount, before.currency)}`);
+    refresh();
+  }
+  return r;
 }

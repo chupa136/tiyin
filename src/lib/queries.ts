@@ -220,6 +220,7 @@ export function orgMembers(organizationId: string, includeInactive = false) {
     where: { organizationId, ...(includeInactive ? {} : { active: true }) },
     select: {
       role: true,
+      title: true,
       active: true,
       user: { select: { id: true, name: true, login: true } },
     },

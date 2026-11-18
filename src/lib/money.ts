@@ -1,6 +1,7 @@
 // Деньги храним целыми числами в минимальных единицах (тыйын, цент). См. TZ 5, 10.2.
 // Все валюты считаем с 2 знаками после запятой.
 import { DEFAULT_CURRENCY, MAX_AMOUNT_MINOR, type CurrencyCode } from "@/config/app";
+import type { Lang } from "@/i18n/langs";
 
 const NBSP = " ";
 
@@ -41,9 +42,12 @@ const SYMBOLS: Record<string, { symbol: string; before?: boolean }> = {
   TRY: { symbol: "₺" },
 };
 
-/** 150000 KGS → «1 500 сом», 2050 USD → «$20,50», 100000 GEL → «1 000 GEL». */
-export function formatMoney(minor: number, currency: CurrencyCode): string {
-  const s = SYMBOLS[currency] ?? { symbol: currency };
+/** В английском — латиницей (решение пользователя 2026-11-18). Остальные знаки общие. */
+const SYMBOLS_EN: Record<string, { symbol: string; before?: boolean }> = { KGS: { symbol: "som" }, UZS: { symbol: "sum" } };
+
+/** 150000 KGS → «1 500 сом» (en: «1 500 som»), 2050 USD → «$20,50», 100000 GEL → «1 000 GEL». */
+export function formatMoney(minor: number, currency: CurrencyCode, lang: Lang = "ru"): string {
+  const s = (lang === "en" ? SYMBOLS_EN[currency] : undefined) ?? SYMBOLS[currency] ?? { symbol: currency };
   if (s.before) {
     const sign = minor < 0 ? "-" : "";
     return `${sign}${s.symbol}${formatAmount(Math.abs(minor))}`;

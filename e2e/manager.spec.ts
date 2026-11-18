@@ -29,12 +29,12 @@ test("выгрузка в Excel: настоящий .xlsx", async ({ page }) => 
 });
 
 test("отчёт от имени мастера — с пометкой, кто внёс", async ({ page }) => {
-  acceptDialogs(page);
+  await acceptDialogs(page);
   await login(page, "manager");
   await expect(page).toHaveURL(/\/stats/);
   await page.getByRole("link", { name: "Новый" }).click();
 
-  await page.getByRole("button", { name: "Мастер" }).click();
+  await page.getByRole("button", { name: "Сотрудник" }).click();
   await page.getByRole("option", { name: "Эрлан" }).click();
   await page.getByLabel("Сумма").fill("777");
   await page.getByRole("radio", { name: "Наличные" }).click();

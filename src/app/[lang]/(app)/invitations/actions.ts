@@ -20,8 +20,8 @@ export async function respondInvitationAction(invitationId: string, accept: bool
     // Если человек раньше работал в точке — возвращаем членство с новой ролью.
     await tx.membership.upsert({
       where: { userId_organizationId: { userId: user.id, organizationId: inv.organizationId } },
-      update: { role: inv.role, active: true, deactivatedAt: null },
-      create: { userId: user.id, organizationId: inv.organizationId, role: inv.role },
+      update: { role: inv.role, title: inv.title, active: true, deactivatedAt: null },
+      create: { userId: user.id, organizationId: inv.organizationId, role: inv.role, title: inv.title },
     });
     await tx.user.update({ where: { id: user.id }, data: { lastOrganizationId: inv.organizationId } });
   });

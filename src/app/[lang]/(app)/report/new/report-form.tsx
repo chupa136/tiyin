@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/components/app-dialog";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { PhotoPicker } from "@/components/photo-picker";
@@ -103,8 +104,13 @@ export function ReportForm({
     if (minor === null) return setError(t.report.invalidAmount);
     if (!CURRENCY_RE.test(currency)) return setError(t.currency.invalid);
     const large = largeAmount[currency];
-    if (large !== undefined && minor > large && !window.confirm(t.report.confirmLarge(formatMoney(minor, currency)))) return;
-    if (paymentType === "QR" && !photo && !window.confirm(t.photo.noPhotoConfirm)) return;
+    if (
+      large !== undefined &&
+      minor > large &&
+      !(await askConfirm({ text: t.report.confirmLarge(formatMoney(minor, currency, t.lang)), ok: t.common.save }))
+    )
+      return;
+    if (paymentType === "QR" && !photo && !(await askConfirm({ text: t.photo.noPhotoConfirm, ok: t.common.save }))) return;
 
     // Отчёт всегда идёт через очередь на телефоне (TZ 8): сначала сохраняем, потом отправляем.
     const id = uuid();
@@ -137,7 +143,7 @@ export function ReportForm({
     setAmount("");
     setComment("");
     setPhoto(null);
-    const money = formatMoney(minor, currency);
+    const money = formatMoney(minor, currency, t.lang);
 
     const result = (await flushOutbox(userId)).get(id) ?? "pending";
     setPending(false);
@@ -185,7 +191,7 @@ export function ReportForm({
                 }}
                 className="min-h-11 select-none rounded-2xl bg-accent/10 px-3 text-sm font-semibold text-accent transition active:scale-95"
               >
-                {s.name} · {formatMoney(s.amount, s.currency)}
+                {s.name} · {formatMoney(s.amount, s.currency, t.lang)}
               </button>
             ))}
           </div>

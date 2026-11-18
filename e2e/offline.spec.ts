@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { acceptDialogs, db, login, userId } from "./helpers";
 
 test("4 отчёта без сети → сеть вернулась → все ушли сами, без дублей", async ({ page, context }) => {
-  acceptDialogs(page);
+  await acceptDialogs(page);
   await login(page, "nurlan");
   await expect(page).toHaveURL(/\/report\/new/);
   const nurlan = await userId("nurlan");

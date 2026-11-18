@@ -24,7 +24,7 @@ export function CashCheck({ day, rows }: { day: string; rows: Row[] }) {
             <div key={r.currency} className="flex flex-col gap-1">
               <div className="flex items-baseline justify-between text-sm">
                 <span className="text-muted">{t.cash.expected}</span>
-                <span className="tabular font-medium">{formatMoney(r.expected, r.currency)}</span>
+                <span className="tabular font-medium">{formatMoney(r.expected, r.currency, t.lang)}</span>
               </div>
               <Input
                 // key: после сохранения поле показывает сохранённое значение
@@ -40,7 +40,7 @@ export function CashCheck({ day, rows }: { day: string; rows: Row[] }) {
               {diff !== null && (
                 <p className={`text-sm font-medium ${diff === 0 ? "text-accent" : "text-warning"}`}>
                   {t.cash.diff}:{" "}
-                  {diff === 0 ? t.cash.match : diff < 0 ? t.cash.short(formatMoney(-diff, r.currency)) : t.cash.over(formatMoney(diff, r.currency))}
+                  {diff === 0 ? t.cash.match : diff < 0 ? t.cash.short(formatMoney(-diff, r.currency, t.lang)) : t.cash.over(formatMoney(diff, r.currency, t.lang))}
                   {r.countedBy && <span className="font-normal text-muted"> · {t.cash.by(r.countedBy)}</span>}
                 </p>
               )}

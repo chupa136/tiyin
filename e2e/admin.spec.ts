@@ -9,9 +9,11 @@ async function readCredentials(page: Page): Promise<{ login: string; password: s
   return { login: loginName, password };
 }
 
-async function changeTempPassword(page: Page, temp: string, next: string) {
+/** Первая смена: временный пароль второй раз не спрашивают — только новый и повтор. */
+async function changeTempPassword(page: Page, next: string) {
   await expect(page).toHaveURL(/\/settings\/password/);
-  await page.getByLabel("Текущий пароль").fill(temp);
+  await expect(page.getByRole("textbox", { name: /^Новый пароль/ })).toBeVisible();
+  await expect(page.getByLabel("Текущий пароль")).toHaveCount(0);
   await page.getByRole("textbox", { name: /^Новый пароль/ }).fill(next);
   await page.getByLabel("Повторите новый пароль").fill(next);
   await page.getByRole("button", { name: "Сохранить" }).click();
@@ -39,21 +41,28 @@ test("новый барбершоп от админа до первого мас
 
   // Владелец: временный пароль → обязан сменить → после смены попадает в «Итоги»
   await login(page, ownerLogin, owner.password);
-  await changeTempPassword(page, owner.password, "owner-pass-1");
+  await changeTempPassword(page, "owner-pass-1");
   await expect(page).toHaveURL(/\/stats/, { timeout: 15_000 });
 
-  // Владелец создаёт мастера
+  // Владелец создаёт мастера и сам вписывает ему временный пароль (сначала слишком короткий)
   await page.goto("/team");
   await page.getByLabel("Имя").first().fill("Тест Мастер");
   await page.getByLabel("Логин").first().fill(masterLogin);
+  // Короткий пароль браузер не даёт отправить — имя и логин остаются на месте
+  await page.getByLabel("Временный пароль").fill("123");
+  await page.getByRole("button", { name: "Создать" }).click();
+  expect(await page.getByLabel("Временный пароль").evaluate((el: HTMLInputElement) => el.validity.tooShort)).toBe(true);
+  await expect(page.getByLabel("Логин").first()).toHaveValue(masterLogin);
+  await page.getByLabel("Временный пароль").fill("kamil2026");
   await page.getByRole("button", { name: "Создать" }).click();
   await expect(page.getByText("Сотрудник создан")).toBeVisible();
   const master = await readCredentials(page);
+  expect(master.password).toBe("kamil2026");
   await logout(page);
 
-  // Мастер: смена пароля → «Новый отчёт»
-  await login(page, masterLogin, master.password);
-  await changeTempPassword(page, master.password, "master-pass-1");
+  // Мастер: вошёл по паролю от владельца → только новый пароль и повтор → «Новый отчёт»
+  await login(page, masterLogin, "kamil2026");
+  await changeTempPassword(page, "master-pass-1");
   await expect(page).toHaveURL(/\/report\/new/, { timeout: 15_000 });
 });
 

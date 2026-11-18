@@ -25,9 +25,25 @@ export async function logout(page: Page) {
   await expect(page).toHaveURL(/\/login/);
 }
 
-/** Окна confirm() («Сохранить без фото?», «Точно 150 000 сом?») — соглашаемся. */
-export function acceptDialogs(page: Page) {
+/**
+ * Окна «Да / Отмена» («Сохранить без фото?», «Точно 150 000 сом?») — соглашаемся.
+ * С TZ 12д это окно приложения (src/components/app-dialog.tsx), а не системный confirm():
+ * как только оно появилось — нажимаем главную кнопку.
+ */
+export async function acceptDialogs(page: Page) {
   page.on("dialog", (d) => void d.accept());
+  await page.addLocatorHandler(page.locator("dialog[data-app-dialog][open]"), async (d) => {
+    await d.locator('button[type="submit"]').click();
+  });
+}
+
+/** Нажать главную кнопку в окне приложения «Да / Отмена». */
+export async function confirmAppDialog(page: Page, button?: string | RegExp) {
+  const d = page.locator("dialog[data-app-dialog][open]");
+  await expect(d).toBeVisible();
+  if (button) await d.getByRole("button", { name: button }).click();
+  else await d.locator('button[type="submit"]').click();
+  await expect(d).toHaveCount(0);
 }
 
 /** Большое «фото чека» как с камеры телефона (4000×3000, несколько МБ) — проверить сжатие. */

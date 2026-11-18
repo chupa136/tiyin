@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/components/app-dialog";
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { PhotoPicker } from "@/components/photo-picker";
@@ -122,8 +123,8 @@ function ActionButton({
       <Button
         variant={variant}
         disabled={pending}
-        onClick={() => {
-          if (confirm && !window.confirm(confirm)) return;
+        onClick={async () => {
+          if (confirm && !(await askConfirm({ text: confirm, ok: label, tone: variant === "danger" ? "danger" : "accent" }))) return;
           start(async () => setError((await run()).error));
         }}
       >

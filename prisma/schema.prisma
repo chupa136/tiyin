@@ -47,22 +47,23 @@ model User {
   sessions            Session[]
   ownedBusinesses     Business[]
   memberships         Membership[]
-  invitationsReceived Invitation[]     @relation("InvitedUser")
-  invitationsSent     Invitation[]     @relation("InvitedBy")
-  reportsAsMaster     Report[]         @relation("ReportMaster")
-  reportsCreated      Report[]         @relation("ReportCreatedBy")
+  invitationsReceived Invitation[]            @relation("InvitedUser")
+  invitationsSent     Invitation[]            @relation("InvitedBy")
+  reportsAsMaster     Report[]                @relation("ReportMaster")
+  reportsCreated      Report[]                @relation("ReportCreatedBy")
   revisions           ReportRevision[]
   adminLogs           AdminLog[]
   cashCounts          CashCount[]
   servicePrices       ServicePrice[]
-  payRates            PayRate[]                @relation("PayRateUser")
-  payRatesCreated     PayRate[]                @relation("PayRateCreatedBy")
+  payRates            PayRate[]               @relation("PayRateUser")
+  payRatesCreated     PayRate[]               @relation("PayRateCreatedBy")
   notificationsSent   Notification[]
   notifications       NotificationRecipient[]
-  payouts             Payout[]                 @relation("PayoutUser")
-  payoutsCreated      Payout[]                 @relation("PayoutCreatedBy")
-  feedback            Feedback[]               @relation("FeedbackAuthor")
-  feedbackReplied     Feedback[]               @relation("FeedbackRepliedBy")
+  payouts             Payout[]                @relation("PayoutUser")
+  payoutsCreated      Payout[]                @relation("PayoutCreatedBy")
+  payoutsEdited       Payout[]                @relation("PayoutEditedBy")
+  feedback            Feedback[]              @relation("FeedbackAuthor")
+  feedbackReplied     Feedback[]              @relation("FeedbackRepliedBy")
 }
 
 model Session {
@@ -77,42 +78,43 @@ model Session {
 }
 
 model Business {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   name      String
   ownerId   String
-  owner     User     @relation(fields: [ownerId], references: [id])
+  owner     User      @relation(fields: [ownerId], references: [id])
   /// Заблокирован админом: все его точки недоступны сотрудникам. Данные остаются.
   blockedAt DateTime?
   /// Подписка оплачена по этот день включительно (null — не ведётся). После — приложение работает, но с красной полосой.
   paidUntil DateTime? @db.Date
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   organizations Organization[]
 }
 
 model Organization {
-  id                 String    @id @default(cuid())
-  businessId         String
-  business           Business  @relation(fields: [businessId], references: [id])
-  name               String
-  address            String?
-  photoRetentionDays Int       @default(90)
+  id                   String    @id @default(cuid())
+  businessId           String
+  business             Business  @relation(fields: [businessId], references: [id])
+  name                 String
+  address              String?
+  /// Фото чеков хранятся: текущий месяц + (N − 1) предыдущих целиком (TZ 12д Д5)
+  photoRetentionMonths Int       @default(3)
   /// Порог «крупной суммы» в тыйынах (2 000 000 = 20 000 сом)
-  largeAmountKgs     Int       @default(2000000)
+  largeAmountKgs       Int       @default(2000000)
   /// Порог «крупной суммы» в центах (30 000 = 300 $)
-  largeAmountUsd     Int       @default(30000)
-  createdAt          DateTime  @default(now())
-  archivedAt         DateTime?
+  largeAmountUsd       Int       @default(30000)
+  createdAt            DateTime  @default(now())
+  archivedAt           DateTime?
   /// Сотрудники видят у себя «Мои деньги» (начислено, выплаты, остаток). Владелец может выключить всем.
-  staffSeesBalance   Boolean   @default(true)
+  staffSeesBalance     Boolean   @default(true)
 
-  memberships   Membership[]
-  invitations   Invitation[]
-  reports       Report[]
-  cashCounts    CashCount[]
-  payRates      PayRate[]
-  payouts       Payout[]
-  feedback      Feedback[]
+  memberships Membership[]
+  invitations Invitation[]
+  reports     Report[]
+  cashCounts  CashCount[]
+  payRates    PayRate[]
+  payouts     Payout[]
+  feedback    Feedback[]
 }
 
 model Membership {
@@ -127,6 +129,8 @@ model Membership {
   deactivatedAt  DateTime?
   /// Видит ли человек свой остаток: null — как у всех в точке (Organization.staffSeesBalance)
   seesBalance    Boolean?
+  /// Должность словами («Парикмахер»). Ключ из подсказок (barber, nails…) переводится; null — «Мастер»/«Управляющий» (TZ 12д Е4)
+  title          String?
 
   @@unique([userId, organizationId])
   @@index([organizationId])
@@ -141,6 +145,8 @@ model Invitation {
   role           Role
   invitedById    String
   invitedBy      User             @relation("InvitedBy", fields: [invitedById], references: [id])
+  /// Должность, с которой пригласили (как Membership.title)
+  title          String?
   status         InvitationStatus @default(PENDING)
   createdAt      DateTime         @default(now())
   respondedAt    DateTime?
@@ -230,15 +236,15 @@ model AdminLog {
 
 /// Личные быстрые кнопки человека в форме отчёта (TZ 9, У1). Видит и меняет только он сам.
 model ServicePrice {
-  id             String       @id @default(cuid())
-  userId         String
-  user           User         @relation(fields: [userId], references: [id])
-  name           String
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  name      String
   /// В минимальных единицах (тыйыны / центы)
-  amount         Int
-  currency       String       @default("KGS")
-  sortOrder      Int          @default(0)
-  createdAt      DateTime     @default(now())
+  amount    Int
+  currency  String   @default("KGS")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
 
   @@index([userId])
 }
@@ -295,14 +301,18 @@ model PayRate {
 
 /// Уведомление от админа. Получатели определяются в момент отправки.
 model Notification {
-  id          String                  @id @default(cuid())
+  id          String   @id @default(cuid())
   title       String
   body        String
   createdById String
-  createdBy   User                    @relation(fields: [createdById], references: [id])
+  createdBy   User     @relation(fields: [createdById], references: [id])
   /// Кому — словами, для истории в админке («Всем мастерам», «Центр: 3 человека»)
   audience    String
-  createdAt   DateTime                @default(now())
+  /// Служебное (приглашение, изменение выплаты) — не показывается в «Уведомлениях» админки
+  system      Boolean  @default(false)
+  /// Куда ведёт нажатие (например /invitations)
+  href        String?
+  createdAt   DateTime @default(now())
 
   recipients NotificationRecipient[]
 
@@ -329,7 +339,8 @@ enum PayoutStatus {
   REJECTED
 }
 
-/// Выплата сотруднику (TZ 12в п. 3). Только владелец создаёт, сотрудник подтверждает. Ничего не удаляется.
+/// Выплата сотруднику (TZ 12в п. 3, 12д Г4). Владелец создаёт, сотрудник подтверждает.
+/// Изменить/удалить: владелец — пока нет «Получил», админ — всегда. Удаление мягкое (deletedAt).
 model Payout {
   id             String       @id @default(cuid())
   organizationId String
@@ -345,6 +356,13 @@ model Payout {
   createdBy      User         @relation("PayoutCreatedBy", fields: [createdById], references: [id])
   createdAt      DateTime     @default(now())
   answeredAt     DateTime?
+  /// Последнее изменение суммы/комментария (владелец — пока не «Получил», после — только админ)
+  editedAt       DateTime?
+  editedById     String?
+  editedBy       User?        @relation("PayoutEditedBy", fields: [editedById], references: [id])
+  /// Удалена (не учитывается нигде; запись остаётся для истории)
+  deletedAt      DateTime?
+  deletedById    String?
 
   @@index([organizationId, userId])
   @@index([userId, status])

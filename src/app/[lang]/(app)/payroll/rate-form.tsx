@@ -1,19 +1,17 @@
 "use client";
 
+import { askConfirm } from "@/components/app-dialog";
 import { useActionState, useState, useTransition } from "react";
-import { CurrencyPicker } from "@/components/currency-picker";
 import { LazyDialog } from "@/components/lazy-dialog";
-import { Button, ErrorText, Field, Input, SuccessText } from "@/components/ui";
+import { Button, ErrorText, Field, Input, SuccessText, Switch } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { amountToInput } from "@/lib/money";
 import { formatPercent, type PercentBase, type RateValues } from "@/lib/payroll";
 import {
   backToDefaultAction,
-  createPayoutAction,
   saveRateAction,
   setPersonSeesBalanceAction,
   setStaffSeesBalanceAction,
-  type PayoutState,
   type RateState,
 } from "./actions";
 
@@ -72,24 +70,8 @@ function RateForm({
       <Field label={t.payroll.percent}>
         <Input name="percent" inputMode="decimal" defaultValue={initial?.percentBp ? formatPercent(initial.percentBp) : ""} placeholder="0" />
       </Field>
-      {/* По умолчанию — «от своих клиентов». «От всей точки» спрятано: из-за него у всех было одинаково */}
+      {/* По умолчанию — «от своих клиентов». «От всей точки» — в самом низу, в «Ещё варианты» (TZ 12д Д3) */}
       <p className="-mt-1 text-xs text-muted">{t.payroll.baseOwnHint}</p>
-      <details open={base === "ORG"} className="rounded-2xl bg-surface-2 px-3 py-2">
-        <summary className="cursor-pointer text-sm font-medium text-muted">{t.payroll.moreOptions}</summary>
-        <label className="mt-2 flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={base === "ORG"}
-            onChange={(e) => setBase(e.target.checked ? "ORG" : "OWN")}
-            className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]"
-          />
-          <span className="flex flex-col gap-1">
-            <span className="font-medium">{t.payroll.baseOrgOption}</span>
-            <span className={base === "ORG" ? "text-warning" : "text-muted"}>{t.payroll.baseOrgHint}</span>
-          </span>
-        </label>
-      </details>
-      <input type="hidden" name="percentBase" value={base} />
       <Field label={t.payroll.perClient}>
         <Input name="perClient" inputMode="decimal" defaultValue={moneyInput(initial?.perClient)} placeholder="0" />
       </Field>
@@ -99,6 +81,20 @@ function RateForm({
       <Field label={t.payroll.perMonth}>
         <Input name="perMonth" inputMode="decimal" defaultValue={moneyInput(initial?.perMonth)} placeholder="0" />
       </Field>
+      <details open={base === "ORG"} className="rounded-2xl bg-surface-2 px-3 py-2">
+        <summary className="cursor-pointer text-sm font-medium text-muted">{t.payroll.moreOptions}</summary>
+        <div className="mt-2">
+          <Switch
+            checked={base === "ORG"}
+            onChange={(on) => setBase(on ? "ORG" : "OWN")}
+            label={t.payroll.baseOrgOption}
+            // Общая ставка — предупреждение «все получат одинаково»; у конкретного человека — что это значит для него
+            hint={targetUserId ? t.payroll.baseOrgHintPerson : t.payroll.baseOrgHint}
+            hintTone={base === "ORG" && !targetUserId ? "warning" : "muted"}
+          />
+        </div>
+      </details>
+      <input type="hidden" name="percentBase" value={base} />
       <Field label={t.payroll.effectiveFrom} hint={t.payroll.effectiveHint}>
         <Input name="effectiveFrom" type="date" defaultValue={today} required />
       </Field>
@@ -124,8 +120,9 @@ export function BackToDefaultButton({ userId, name, today }: { userId: string; n
       type="button"
       disabled={pending}
       className={`${small} border-border text-muted`}
-      onClick={() => {
-        if (window.confirm(t.payroll.confirmBackToDefault(name))) start(() => void backToDefaultAction(userId, today));
+      onClick={async () => {
+        if (await askConfirm({ text: t.payroll.confirmBackToDefault(name), ok: t.payroll.backToDefault }))
+          start(() => void backToDefaultAction(userId, today));
       }}
     >
       {t.payroll.backToDefault}
@@ -206,63 +203,5 @@ export function PersonSeesPicker({ userId, own, orgDefault }: { userId: string; 
       ]}
       onChange={(v) => start(() => void setPersonSeesBalanceAction(userId, v === "default" ? null : v === "show"))}
     />
-  );
-}
-
-/** «Выплатить» → окно: сумма, валюта, комментарий. */
-export function PayoutButton({ userId, name, currencies }: { userId: string; name: string; currencies: string[] }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  // Новый ключ при каждом открытии — форма чистая, без прошлого «Отправлено»
-  const [key, setKey] = useState(0);
-  return (
-    <>
-      <Button
-        type="button"
-        onClick={() => {
-          setKey((k) => k + 1);
-          setOpen(true);
-        }}
-      >
-        {t.payroll.pay}
-      </Button>
-      <LazyDialog open={open} onClose={() => setOpen(false)}>
-        <PayoutForm key={key} userId={userId} name={name} currencies={currencies} onDone={() => setOpen(false)} />
-      </LazyDialog>
-    </>
-  );
-}
-
-function PayoutForm({ userId, name, currencies, onDone }: { userId: string; name: string; currencies: string[]; onDone: () => void }) {
-  const t = useT();
-  const [state, action, pending] = useActionState<PayoutState, FormData>(createPayoutAction.bind(null, userId), {});
-  const [currency, setCurrency] = useState("KGS");
-  return (
-    <form action={action} className="flex flex-col gap-3 p-5">
-      <h2 className="text-lg font-semibold">{t.payroll.payTitle(name)}</h2>
-      <p className="text-sm text-muted">{t.payroll.payHint}</p>
-      <Field label={t.payroll.payAmount}>
-        <Input name="amount" inputMode="decimal" placeholder="0" required disabled={state.ok} />
-      </Field>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-muted">{t.report.currency}</span>
-        <CurrencyPicker name="currency" value={currency} onChange={setCurrency} extra={currencies} />
-      </div>
-      <Field label={t.payroll.payComment}>
-        <Input name="comment" maxLength={500} disabled={state.ok} />
-      </Field>
-      <ErrorText>{state.error}</ErrorText>
-      {state.ok && <SuccessText>{t.payroll.paySent}</SuccessText>}
-      <div className="flex gap-2">
-        <Button type="button" variant="secondary" className="flex-1" onClick={onDone}>
-          {state.ok ? t.common.back : t.common.cancel}
-        </Button>
-        {!state.ok && (
-          <Button type="submit" className="flex-1" disabled={pending}>
-            {pending ? t.common.loading : t.payroll.paySend}
-          </Button>
-        )}
-      </div>
-    </form>
   );
 }

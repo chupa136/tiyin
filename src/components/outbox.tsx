@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/components/app-dialog";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOffline } from "next/offline";
@@ -165,7 +166,7 @@ function PendingItem({ item: i, showMaster }: { item: OutboxItem; showMaster: bo
             {formatTime(created, t.lang)} · {t.paymentTypes[i.payload.paymentType] ?? i.payload.paymentType} · {i.orgName}
             {showMaster && <> · <span className="text-foreground">{i.masterName}</span></>}
           </span>
-          <span className="tabular text-lg font-semibold">{formatMoney(i.payload.amount, i.payload.currency)}</span>
+          <span className="tabular text-lg font-semibold">{formatMoney(i.payload.amount, i.payload.currency, t.lang)}</span>
         </div>
         {!open && i.payload.comment && <span className="truncate text-sm">{i.payload.comment}</span>}
         <div className="flex flex-wrap items-center gap-2">
@@ -199,7 +200,7 @@ function PendingItem({ item: i, showMaster }: { item: OutboxItem; showMaster: bo
         <button
           type="button"
           className="self-end text-sm font-medium text-danger underline"
-          onClick={() => window.confirm(t.outbox.discardConfirm) && void discard(i.id)}
+          onClick={async () => (await askConfirm({ text: t.outbox.discardConfirm, ok: t.outbox.discard, tone: "danger" })) && void discard(i.id)}
         >
           {t.outbox.discard}
         </button>

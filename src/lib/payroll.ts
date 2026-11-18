@@ -202,3 +202,37 @@ export function computeBalance(accrued: Record<string, number>, payouts: PayoutL
 export function seesBalance(orgDefault: boolean, personal: boolean | null): boolean {
   return personal ?? orgDefault;
 }
+
+/** Выплаты за период (по дню выплаты, по Бишкеку): сколько выплачено (подтверждено) и сколько ждёт ответа. */
+export function payoutsInPeriod(
+  payouts: (PayoutLite & { day: string })[],
+  from: string,
+  to: string,
+): { paid: Record<string, number>; pending: Record<string, number> } {
+  const paid: Record<string, number> = {};
+  const pending: Record<string, number> = {};
+  for (const p of payouts) {
+    if (p.day < from || p.day > to || p.status === "REJECTED") continue;
+    add(p.status === "ACCEPTED" ? paid : pending, p.currency, p.amount);
+  }
+  return { paid, pending };
+}
+
+/** Сколько выплата уводит остаток в минус (0 — не уводит). left — остаток в этой валюте без неё. */
+export function overLeft(left: number, amount: number): number {
+  return amount > left ? amount - left : 0;
+}
+
+/**
+ * Остаток по валютам делим на «должны» (плюс) и «переплата» (минус, по модулю) — TZ 12д:
+ * «−131 580 сом» непонятно, «Переплата: 131 580 сом» — понятно.
+ */
+export function splitLeft(left: Record<string, number>): { owed: Record<string, number>; over: Record<string, number> } {
+  const owed: Record<string, number> = {};
+  const over: Record<string, number> = {};
+  for (const [c, v] of Object.entries(left)) {
+    if (v > 0) owed[c] = v;
+    else if (v < 0) over[c] = -v;
+  }
+  return { owed, over };
+}

@@ -22,8 +22,8 @@ test("владелец ставит ставку всем, потом свою �
   await dialog.getByRole("button", { name: "Назад" }).click();
   await expect(page.getByText(/40 % от своих клиентов \+ 500\s*сом за смену/).first()).toBeVisible();
 
-  // Начислено у каждого — не ноль (в сиде есть оплаты за этот месяц)
-  await expect(page.getByText("Начислено").first()).toBeVisible();
+  // Заработано у каждого — не ноль (в сиде есть оплаты за этот месяц)
+  await expect(page.getByText("Заработано").first()).toBeVisible();
 
   // Своя ставка одному мастеру — 50 %
   await page.getByRole("button", { name: "Задать свою" }).first().click();
@@ -37,7 +37,7 @@ test("владелец ставит ставку всем, потом свою �
 
   // История изменений ставок
   await page.getByText("История изменений ставок").click();
-  await expect(page.getByText(/для всех, с/)).toBeVisible();
+  await expect(page.getByText(/для всех, с/).first()).toBeVisible();
 });
 
 test("управляющий и мастер зарплату не видят даже по прямой ссылке", async ({ page }) => {

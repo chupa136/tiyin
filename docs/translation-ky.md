@@ -6,13 +6,14 @@
 - **⚠️** — места, в которых Claude не уверен: проверить в первую очередь.
 - **ƒ** — текст с подстановкой (число, имя, сумма); показан пример.
 - Строки iPhone-инструкции на кыргызском называют кнопки iOS по-русски: кыргызского интерфейса у iPhone нет.
-- Суммы везде пишутся «сом» (и в английском) — так в форматировании денег, не в словаре.
+- Суммы: «сом» в русском и кыргызском, «som» в английском (src/lib/money.ts).
 
 | Ключ | Русский | Кыргызча | English | Заметка |
 |---|---|---|---|---|
 | `lang` | ru | ky | en |  |
 | `common.save` | Сохранить | Сактоо | Save |  |
 | `common.cancel` | Отмена | Жокко чыгаруу | Cancel |  |
+| `common.ok` | ОК | Макул | OK |  |
 | `common.delete` | Удалить | Өчүрүү | Delete |  |
 | `common.restore` | Восстановить | Калыбына келтирүү | Restore |  |
 | `common.edit` | Изменить | Өзгөртүү | Edit |  |
@@ -37,6 +38,11 @@
 | `roles.MANAGER` | Управляющий | Башкаруучу | Manager | ⚠️ «Управляющий» → «Башкаруучу» |
 | `roles.MASTER` | Мастер | Мастер | Barber |  |
 | `roles.ADMIN` | Админ | Админ | Admin |  |
+| `jobTitles.barber` | Барбер | Барбер | Barber |  |
+| `jobTitles.hairdresser` | Парикмахер | Чач тарачы | Hairdresser |  |
+| `jobTitles.nails` | Мастер маникюра | Маникюр чебери | Nail artist |  |
+| `jobTitles.brows` | Бровист | Каш чебери | Brow artist |  |
+| `jobTitles.cosmetologist` | Косметолог | Косметолог | Cosmetologist |  |
 | `paymentTypes.QR` | QR | QR | QR |  |
 | `paymentTypes.CASH` | Наличные | Накталай | Cash |  |
 | `paymentTypes.CARD` | Карта | Карта | Card |  |
@@ -60,6 +66,7 @@
 | `nav.team` | Команда | Команда | Team |  |
 | `nav.settings` | Ещё | Дагы | More | ⚠️ «Ещё» → «Дагы» — понятно ли в меню? |
 | `nav.quick` | Быстрые | Тез | Quick | ⚠️ «Быстрые» → «Тез» — понятно ли? |
+| `nav.payroll` | Зарплата | Айлык | Pay |  |
 | `login.title` | Вход | Кирүү | Sign in |  |
 | `login.login` | Логин | Логин | Login |  |
 | `login.password` | Пароль | Сырсөз | Password |  |
@@ -67,6 +74,7 @@
 | `login.invalid` | Неверный логин или пароль | Логин же сырсөз туура эмес | Wrong login or password |  |
 | `login.locked` | ƒ Слишком много попыток. Попробуйте через 5 мин. | ƒ Аракет өтө көп болду. 5 мүнөттөн кийин кайталаңыз. | ƒ Too many attempts. Try again in 5 min. |  |
 | `login.blocked` | Аккаунт заблокирован. Обратитесь к владельцу или администратору. | Аккаунт бөгөттөлгөн. Ээсине же администраторго кайрылыңыз. | Account is blocked. Contact the owner or the administrator. |  |
+| `password.mustChangeShort` | Придумайте свой пароль — временный больше не понадобится. | Өз сырсөзүңүздү ойлоп табыңыз — убактылуу сырсөз мындан ары керек эмес. | Choose your own password — the temporary one won't be needed anymore. |  |
 | `password.changeTitle` | Смена пароля | Сырсөздү өзгөртүү | Change password |  |
 | `password.mustChange` | Вам выдали временный пароль. Придумайте свой. | Сизге убактылуу сырсөз берилди. Өзүңүздүкүн ойлоп табыңыз. | You were given a temporary password. Choose your own. |  |
 | `password.current` | Текущий пароль | Азыркы сырсөз | Current password |  |
@@ -88,7 +96,7 @@
 | `report.paymentType` | Тип оплаты | Төлөм түрү | Payment type |  |
 | `report.comment` | Комментарий | Комментарий | Comment |  |
 | `report.commentPlaceholder` | Необязательно | Милдеттүү эмес | Optional |  |
-| `report.master` | Мастер | Мастер | Barber |  |
+| `report.master` | Сотрудник | Кызматкер | Employee |  |
 | `report.forMyself` | Я сам | Өзүм | Myself |  |
 | `report.submit` | Сохранить отчёт | Отчётту сактоо | Save report |  |
 | `report.saved` | Отчёт сохранён | Отчёт сакталды | Report saved |  |
@@ -115,7 +123,7 @@
 | `report.createdAt` | Создан | Түзүлгөн | Created |  |
 | `report.receivedAt` | Получен сервером | Сервер алган | Received by server |  |
 | `report.organization` | Точка | Филиал | Location |  |
-| `report.filterMaster` | Мастер | Мастер | Barber |  |
+| `report.filterMaster` | Сотрудник | Кызматкер | Employee |  |
 | `report.filterType` | Тип | Түрү | Type |  |
 | `photo.title` | Фото чека | Чектин сүрөтү | Receipt photo |  |
 | `photo.qrHint` | Для QR приложите фото чека | QR үчүн чектин сүрөтүн тиркеңиз | For QR, attach a photo of the receipt |  |
@@ -148,7 +156,7 @@
 | `outbox.details` | Подробнее | Толугураак | Details |  |
 | `outbox.hide` | Скрыть | Жашыруу | Hide |  |
 | `outbox.createdAt` | Создан на телефоне | Телефондо түзүлгөн | Created on phone |  |
-| `outbox.master` | Мастер | Мастер | Barber |  |
+| `outbox.master` | Сотрудник | Кызматкер | Employee |  |
 | `outbox.comment` | Комментарий | Комментарий | Comment |  |
 | `outbox.noPhoto` | Без фото | Сүрөтсүз | No photo |  |
 | `outbox.savedOffline` | Сохранено на телефоне — отправится, когда появится интернет | Телефондо сакталды — интернет пайда болгондо жөнөтүлөт | Saved on the phone — will be sent when the internet is back |  |
@@ -178,7 +186,7 @@
 | `period.flags.late` | отправленные позже | кечигип жөнөтүлгөн | sent late |  |
 | `period.flags.deleted` | удалённые | өчүрүлгөн | deleted |  |
 | `stats.title` | Итоги | Жыйынтык | Totals |  |
-| `stats.master` | Мастер | Мастер | Barber |  |
+| `stats.master` | Сотрудник | Кызматкер | Employee |  |
 | `stats.count` | Оплат | Төлөм | Payments |  |
 | `stats.qr` | QR | QR | QR |  |
 | `stats.cash` | Нал. | Накт. | Cash |  |
@@ -189,6 +197,15 @@
 | `stats.duplicatesNote` | ƒ Возможных дублей: 5 | ƒ Кайталанышы мүмкүн: 5 | ƒ Possible duplicates: 5 |  |
 | `stats.lateNote` | ƒ Отправлено позже: 5 | ƒ Кечигип жөнөтүлгөн: 5 | ƒ Sent late: 5 |  |
 | `stats.myTitle` | Мои итоги | Менин жыйынтыгым | My totals |  |
+| `team.tempPassword` | Временный пароль | Убактылуу сырсөз | Temporary password |  |
+| `team.jobTitle` | Должность (необязательно) | Кызматы (милдеттүү эмес) | Job title (optional) |  |
+| `team.jobTitleHint` | Как подписывать человека. Пусто — «Мастер» или «Управляющий». Что он может — зависит от роли. | Кишини кантип атоо керек. Бош болсо — «Мастер» же «Башкаруучу». Эмне кыла алары ролго жараша. | How to label this person. Empty — “Barber” or “Manager”. What they can do depends on the role. |  |
+| `team.jobTitleEdit` | Должность | Кызматы | Job title |  |
+| `team.jobTitleDialog` | ƒ Должность: Азамат | ƒ Кызматы: Азамат | ƒ Job title: Азамат |  |
+| `team.jobTitleSave` | Сохранить | Сактоо | Save |  |
+| `team.canDo` | Роль (что может) | Ролу (эмне кыла алат) | Role (what they can do) |  |
+| `team.tempPasswordHint` | Необязательно: пусто — приложение придумает само. Не короче 6 символов. При первом входе человек сменит его на свой. | Милдеттүү эмес: бош калса, колдонмо өзү ойлоп табат. Кеминде 6 белги. Биринчи киргенде киши аны өзүнүкүнө алмаштырат. | Optional: leave empty and the app will make one up. At least 6 characters. On first sign-in the person changes it to their own. |  |
+| `team.resetPrompt` | ƒ Новый временный пароль для Азамат (не короче 6 символов). Оставьте пустым — приложение придумает само. Старый пароль перестанет работать. | ƒ Азамат үчүн жаңы убактылуу сырсөз (кеминде 6 белги). Бош калтырсаңыз, колдонмо өзү ойлоп табат. Эски сырсөз иштебей калат. | ƒ New temporary password for Азамат (at least 6 characters). Leave empty and the app will make one up. The old password will stop working. |  |
 | `team.title` | Команда | Команда | Team |  |
 | `team.addTitle` | Новый сотрудник | Жаңы кызматкер | New employee |  |
 | `team.name` | Имя | Аты | Name |  |
@@ -228,28 +245,31 @@
 | `invitations.text` | ƒ Тимур приглашает вас в «Центр» (Мастер) | ƒ Тимур сизди «Центр» филиалына чакырат (Мастер) | ƒ Тимур invites you to “Центр” (Мастер) |  |
 | `invitations.accept` | Принять | Кабыл алуу | Accept |  |
 | `invitations.decline` | Отклонить | Баш тартуу | Decline |  |
+| `invitations.notifyTitle` | Приглашение в точку | Филиалга чакыруу | Invitation to a location |  |
 | `settings.title` | Ещё | Дагы | More |  |
 | `settings.account` | Аккаунт | Аккаунт | Account |  |
 | `settings.changePassword` | Сменить пароль | Сырсөздү өзгөртүү | Change password |  |
 | `settings.logout` | Выйти | Чыгуу | Sign out |  |
 | `settings.invitations` | Приглашения | Чакыруулар | Invitations |  |
 | `settings.services` | Быстрые кнопки | Тез баскычтар | Quick buttons |  |
-| `settings.payroll` | Зарплата | Айлык акы | Payroll |  |
+| `settings.payroll` | Зарплата | Айлык | Payroll |  |
 | `settings.notifications` | Уведомления | Билдирүүлөр | Notifications |  |
 | `settings.rarely` | Нужно редко | Сейрек керек | Rarely needed |  |
 | `settings.myPay` | Мои деньги | Менин акчам | My money |  |
+| `settings.myPayouts` | Мои выплаты | Менин төлөмдөрүм | My payouts |  |
+| `settings.team` | Команда | Команда | Team |  |
 | `settings.feedback` | Жалобы и предложения | Даттануулар жана сунуштар | Complaints and suggestions |  |
 | `settings.language` | Язык | Тил | Language |  |
-| `payroll.title` | Зарплата | Айлык акы | Payroll | ⚠️ «Зарплата» → «Айлык акы» |
-| `payroll.hint` | Ставки видите только вы (владелец). Сотрудники видят только свои начисления, выплаты и остаток — если вы не выключили. | Ставкаларды сиз (ээси) гана көрөсүз. Кызматкерлер өздөрүнүн эсептелгенин, төлөмдөрүн жана калдыгын гана көрүшөт — эгер сиз өчүрбөсөңүз. | Only you (the owner) see the rates. Employees see only their own earnings, payouts and balance — unless you turn it off. |  |
-| `payroll.total` | К выплате за период | Мезгил үчүн төлөнө турган | To pay for the period |  |
+| `payroll.title` | Зарплата | Айлык | Payroll | ⚠️ «Зарплата» → «Айлык» (исправил пользователь 2026-11-18) |
+| `payroll.hint` | Ставки видите только вы (владелец). Сотрудники видят только свой заработок, выплаты и остаток — если вы не выключили. | Ставкаларды сиз гана (ээси) көрөсүз. Кызматкерлер өз табышын, төлөмдөрүн жана калдыгын гана көрөт — эгер сиз өчүрбөсөңүз. | Only you (the owner) see the rates. Staff see only their own earnings, payouts and balance — unless you turn it off. |  |
+| `payroll.total` | Заработали все за период | Мезгил ичинде баары иштеп тапты | Everyone earned for the period |  |
 | `payroll.thisMonth` | Этот месяц | Ушул ай | This month |  |
 | `payroll.lastMonth` | Прошлый месяц | Өткөн ай | Last month |  |
 | `payroll.nobody` | В точке пока нет сотрудников | Филиалда азырынча кызматкер жок | No employees at the location yet |  |
 | `payroll.clients` | ƒ 5 клиентов | ƒ 5 кардар | ƒ 5 clients |  |
 | `payroll.shifts` | ƒ 5 смен | ƒ 5 смена | ƒ 5 shifts | ⚠️ «Смена» оставлена как есть |
 | `payroll.revenue` | Выручка | Түшкөн акча | Revenue | ⚠️ «Выручка» → «Түшкөн акча» |
-| `payroll.earned` | Начислено | Эсептелди | Earned |  |
+| `payroll.earned` | Заработано | Иштеп тапты | Earned |  |
 | `payroll.partPercent` | Процент | Пайыз | Percent |  |
 | `payroll.partClient` | За клиентов | Кардарлар үчүн | Per client |  |
 | `payroll.partShift` | За смены | Сменалар үчүн | Per shift |  |
@@ -291,16 +311,32 @@
 | `payroll.moreOptions` | Ещё варианты | Дагы варианттар | More options |  |
 | `payroll.baseOrgOption` | Процент от выручки всей точки, а не своих клиентов | Өз кардарларынан эмес, бүт филиалдын түшкөн акчасынан пайыз | Percent of the whole location's revenue, not own clients |  |
 | `payroll.baseOrgHint` | Обычно нужно только управляющему. Если так поставить мастерам — все получат одинаково, сколько бы клиентов у кого ни было. | Адатта башкаруучуга гана керек. Мастерлерге ушундай коюлса, кимде канча кардар болбосун, баары бирдей алат. | Usually only for a manager. If barbers get this, everyone earns the same no matter how many clients they had. |  |
+| `payroll.baseOrgHintPerson` | Этот человек получает процент от выручки всей точки, а не только своих клиентов. Так обычно платят управляющему. Суммы выше (за клиента, смену, оклад) тоже считаются. | Бул киши өз кардарларынан гана эмес, бүт филиалдын түшкөн акчасынан пайыз алат. Адатта башкаруучуга ушинтип төлөшөт. Жогорудагы суммалар (кардар, смена, оклад үчүн) да эсептелет. | This person gets a percent of the whole location's revenue, not just own clients. Managers are usually paid this way. The amounts above (per client, shift, salary) still count. |  |
 | `payroll.left` | Остаток | Калдык | Balance |  |
-| `payroll.leftHint` | Начислено за всё время минус выплаты | Бардык убакытта эсептелгени минус төлөмдөр | Earned all time minus payouts |  |
-| `payroll.accruedAll` | Начислено за всё время | Бардык убакытта эсептелди | Earned all time |  |
-| `payroll.paidTotal` | Получено | Алынды | Received |  |
+| `payroll.leftAll` | Остаток за всё время | Бардык убакыттагы калдык | Balance (all time) |  |
+| `payroll.allTime` | Всё время | Бардык убакыт | All time |  |
+| `payroll.totalLeft` | Осталось выплатить всем | Баарына төлөнө турган калдык | Left to pay everyone |  |
+| `payroll.overLeft` | ƒ Это больше остатка на 500 сом — остаток уйдёт в минус. Напишите в комментарии, за что (например, «аванс»). | ƒ Бул калдыктан 500 сом көп — калдык минуска кетет. Комментарийге эмне үчүн экенин жазыңыз (мисалы, «аванс»). | ƒ This is 500 сом more than the balance — it will go negative. Write what it is for in the comment (e.g. “advance”). |  |
+| `payroll.commentRequired` | Сумма больше остатка — напишите комментарий (например, «аванс») | Сумма калдыктан көп — комментарий жазыңыз (мисалы, «аванс») | The amount is more than the balance — write a comment (e.g. “advance”) |  |
+| `payroll.payCommentRequired` | Комментарий (обязательно) | Комментарий (милдеттүү) | Comment (required) |  |
+| `payroll.payoutEdit` | Изменить | Өзгөртүү | Edit |  |
+| `payroll.payoutDelete` | Удалить | Өчүрүү | Delete |  |
+| `payroll.payoutEditTitle` | Изменить выплату | Төлөмдү өзгөртүү | Edit payout |  |
+| `payroll.payoutSave` | Сохранить | Сактоо | Save |  |
+| `payroll.payoutSaved` | Сохранено. Сотрудник получит уведомление. | Сакталды. Кызматкерге билдирүү барат. | Saved. The employee will be notified. |  |
+| `payroll.confirmDeletePayout` | ƒ Удалить выплату 500 сом? Сотрудник получит уведомление. | ƒ 500 сом төлөмүн өчүрөсүзбү? Кызматкерге билдирүү барат. | ƒ Delete the payout of 500 сом? The employee will be notified. |  |
+| `payroll.payoutLocked` | Сотрудник подтвердил — изменить может только админ | Кызматкер ырастады — админ гана өзгөртө алат | Confirmed by the employee — only the admin can change it |  |
+| `payroll.payoutEdited` | ƒ изменено: Азамат, 5 | ƒ өзгөртүлдү: Азамат, 5 | ƒ edited: Азамат, 5 |  |
+| `payroll.payoutNotFound` | Выплата не найдена или уже подтверждена | Төлөм табылган жок же мурунтан ырасталган | Payout not found or already confirmed |  |
+| `payroll.leftHint` | Заработано за всё время минус выплаты | Бардык убакытта иштеп тапканы минус төлөмдөр | Earned all time minus payouts |  |
+| `payroll.accruedAll` | Заработано за всё время | Бардык убакытта иштеп тапты | Earned all time |  |
+| `payroll.paidTotal` | Выплачено | Төлөндү | Paid |  |
 | `payroll.pendingTotal` | Ждёт подтверждения | Ырастоону күтүүдө | Awaiting confirmation |  |
 | `payroll.pendingBadge` | ждёт подтверждения | ырастоону күтүүдө | awaiting confirmation |  |
 | `payroll.rejectedBadge` | не подтвердил(а) выплату | төлөмдү ырастаган жок | did not confirm a payout |  |
 | `payroll.more` | Подробнее | Толугураак | Details |  |
 | `payroll.staffSees` | Сотрудники видят свои деньги | Кызматкерлер өз акчасын көрүшөт | Employees see their money |  |
-| `payroll.staffSeesHint` | Начислено, выплаты и остаток — каждый только свои. Ставки и проценты не видны. | Эсептелгени, төлөмдөр жана калдык — ар ким өзүнүкүн гана. Ставкалар жана пайыздар көрүнбөйт. | Earned, payouts and balance — each person only their own. Rates and percents are hidden. |  |
+| `payroll.staffSeesHint` | Заработок, выплаты и остаток — каждый только свои. Ставки и проценты не видны. | Табыш, төлөмдөр жана калдык — ар ким өзүнүкүн гана. Ставкалар жана пайыздар көрүнбөйт. | Earnings, payouts and balance — everyone sees only their own. Rates and percents are hidden. |  |
 | `payroll.staffSeesOn` | Видят | Көрүшөт | Visible |  |
 | `payroll.staffSeesOff` | Не видят | Көрүшпөйт | Hidden |  |
 | `payroll.personSees` | Видит свои деньги | Өз акчасын көрөт | Sees their money |  |
@@ -314,7 +350,7 @@
 | `payroll.noPayouts` | Выплат пока не было | Азырынча төлөм болгон жок | No payouts yet |  |
 | `payroll.pay` | Выплатить | Төлөп берүү | Pay out |  |
 | `payroll.payTitle` | ƒ Выплата: Азамат | ƒ Төлөм: Азамат | ƒ Payout: Азамат |  |
-| `payroll.payHint` | Сотрудник увидит зелёную табличку и подтвердит, что получил. До ответа сумма уже вычитается из остатка. | Кызматкер жашыл тактаны көрүп, алганын ырастайт. Жооп бергенге чейин сумма калдыктан кемитилет. | The employee will see a green banner and confirm receipt. Until then the amount is already deducted from the balance. |  |
+| `payroll.payHint` | Сотрудник увидит зелёную табличку и подтвердит, что получил. До ответа сумма уже вычитается из остатка. Пока он не нажал «Получил(а)», выплату можно изменить или удалить. | Кызматкер жашыл тактачаны көрүп, алганын ырастайт. Жооп бергенге чейин сумма калдыктан кемитилет. Ал «Алдым» баскычын баса электе төлөмдү өзгөртүүгө же өчүрүүгө болот. | The employee will see a green card and confirm they received it. Until then the amount is already subtracted from the balance. Until they tap “Received”, you can edit or delete the payout. |  |
 | `payroll.payAmount` | Сумма | Сумма | Amount |  |
 | `payroll.payComment` | Комментарий (необязательно) | Комментарий (милдеттүү эмес) | Comment (optional) |  |
 | `payroll.paySend` | Отправить | Жөнөтүү | Send |  |
@@ -324,14 +360,22 @@
 | `payroll.payoutStatus.ACCEPTED` | получено | алынды | received |  |
 | `payroll.payoutStatus.REJECTED` | не получал(а) | алган жок | not received |  |
 | `payroll.payoutBy` | ƒ отправил(а) Азамат | ƒ Азамат жөнөттү | ƒ sent by Азамат |  |
-| `payroll.backToList` | ← Зарплата | ← Айлык акы | ← Payroll |  |
+| `payroll.backToList` | ← Зарплата | ← Айлык | ← Payroll |  |
 | `payroll.notStaff` | Этот человек не работает в точке | Бул киши филиалда иштебейт | This person doesn't work at the location |  |
 | `myPay.title` | Мои деньги | Менин акчам | My money |  |
-| `myPay.hint` | Сколько вам начислено, сколько выплачено и сколько осталось получить. Считает приложение по вашим отчётам. | Сизге канча эсептелди, канча төлөндү жана дагы канча алышыңыз керек. Колдонмо сиздин отчётторуңуз боюнча эсептейт. | How much you earned, how much was paid and how much is left. Calculated by the app from your reports. |  |
-| `myPay.earnedPeriod` | Начислено за период | Мезгил үчүн эсептелди | Earned for the period |  |
+| `myPay.hint` | Сколько вы заработали, сколько вам выплатили и сколько осталось получить. Считает приложение по вашим отчётам. | Канча иштеп таптыңыз, канча төлөндү жана дагы канча алышыңыз керек. Колдонмо сиздин отчётторуңуз боюнча эсептейт. | How much you earned, how much you were paid and how much is left. Calculated by the app from your reports. |  |
+| `myPay.earnedPeriod` | Заработано за период | Мезгил үчүн иштеп тапты | Earned for the period |  |
 | `myPay.left` | Осталось получить | Алышыңыз керек | Left to receive |  |
-| `myPay.overpaid` | Выплачено больше начисленного | Эсептелгенден көп төлөнгөн | Paid more than earned |  |
+| `myPay.overpaid` | Выплачено больше заработанного | Иштеп тапканынан көп төлөнгөн | Paid more than earned |  |
+| `myPay.payoutsTitle` | Мои выплаты | Менин төлөмдөрүм | My payouts |  |
+| `myPay.payoutsHint` | Здесь ваши выплаты: что отправил владелец и что вы подтвердили. | Бул жерде сиздин төлөмдөрүңүз: ээси эмне жөнөттү жана сиз эмнени ырастадыңыз. | Your payouts: what the owner sent and what you confirmed. |  |
+| `payoutNotify.changedTitle` | Выплата изменена | Төлөм өзгөртүлдү | Payout changed |  |
+| `payoutNotify.changedBody` | ƒ Тимур изменил(а) выплату: было 5, стало 5. | ƒ Тимур төлөмдү өзгөрттү: 5 эле, 5 болду. | ƒ Тимур changed the payout: was 5, now 5. |  |
+| `payoutNotify.deletedTitle` | Выплата удалена | Төлөм өчүрүлдү | Payout deleted |  |
+| `payoutNotify.deletedBody` | ƒ Тимур удалил(а) выплату 500 сом. | ƒ Тимур 500 сом төлөмүн өчүрдү. | ƒ Тимур deleted the payout of 500 сом. |  |
+| `payoutNotify.forPerson` | ƒ Сотрудник: Азамат. | ƒ Кызматкер: Азамат. | ƒ Employee: Азамат. |  |
 | `payoutBanner.text` | ƒ Тимур отправил(а) вам 500 сом | ƒ Тимур сизге 500 сом жөнөттү | ƒ Тимур sent you 500 сом |  |
+| `payoutBanner.from` | ƒ Азамат отправил(а) вам | ƒ Азамат сизге жөнөттү | ƒ Азамат sent you |  |
 | `payoutBanner.accept` | Получил(а) | Алдым | Received |  |
 | `payoutBanner.reject` | Не получал(а) | Алган жокмун | Not received |  |
 | `payoutBanner.confirmReject` | Точно не получали? Владелец увидит, что вы не подтвердили. | Чын эле алган жоксузбу? Ээси сиз ырастабаганыңызды көрөт. | Are you sure you didn't receive it? The owner will see that you didn't confirm. |  |
@@ -361,6 +405,7 @@
 | `notifications.open` | Открыть | Ачуу | Open |  |
 | `notifications.dismiss` | Скрыть | Жашыруу | Hide |  |
 | `notifications.newBadge` | Новое | Жаңы | New |  |
+| `notifications.auto` | Уведомление приложения | Колдонмонун билдирүүсү | App notification |  |
 | `services.title` | Быстрые кнопки | Тез баскычтар | Quick buttons |  |
 | `services.hint` | Ваши личные кнопки в форме нового отчёта: нажали — сумма, валюта и комментарий заполнены. Их видите только вы. | Жаңы отчёттун формасындагы сиздин жеке баскычтарыңыз: басканда сумма, валюта жана комментарий толтурулат. Аларды сиз гана көрөсүз. | Your personal buttons in the new report form: tap — amount, currency and comment are filled in. Only you see them. |  |
 | `services.empty` | Кнопок пока нет — добавьте первую ниже | Азырынча баскыч жок — биринчисин төмөндө кошуңуз | No buttons yet — add the first one below |  |
@@ -388,7 +433,7 @@
 | `exportXlsx.yes` | да | ооба | yes |  |
 | `exportXlsx.columns.date` | Дата | Дата | Date |  |
 | `exportXlsx.columns.time` | Время | Убакыт | Time |  |
-| `exportXlsx.columns.master` | Мастер | Мастер | Barber |  |
+| `exportXlsx.columns.master` | Сотрудник | Кызматкер | Employee |  |
 | `exportXlsx.columns.enteredBy` | Внёс | Ким киргизди | Entered by |  |
 | `exportXlsx.columns.amount` | Сумма | Сумма | Amount |  |
 | `exportXlsx.columns.currency` | Валюта | Валюта | Currency |  |
@@ -440,8 +485,16 @@
 | `admin.nav.users` | Пользователи | Колдонуучулар | Users |  |
 | `admin.nav.notify` | Уведомления | Билдирүүлөр | Notifications |  |
 | `admin.nav.feedback` | Отзывы | Пикирлер | Feedback | ⚠️ «Отзывы» → «Пикирлер» |
+| `admin.nav.payouts` | Выплаты | Төлөмдөр | Payouts |  |
 | `admin.nav.log` | Журнал | Журнал | Log |  |
 | `admin.nav.app` | Открыть приложение | Колдонмону ачуу | Open app |  |
+| `admin.payoutsTitle` | Выплаты | Төлөмдөр | Payouts |  |
+| `admin.payoutsHint` | Все выплаты сотрудникам по всем барбершопам. Админ может изменить или удалить любую, даже подтверждённую — сотрудник и владелец получат уведомление. | Бардык барбершоптордогу кызматкерлерге төлөмдөр. Админ каалаганын, ырасталганын да өзгөртүп же өчүрө алат — кызматкерге жана ээсине билдирүү барат. | All payouts to staff across all barbershops. The admin can edit or delete any, even confirmed — the employee and the owner get a notification. |  |
+| `admin.payoutsEmpty` | Выплат пока нет | Төлөмдөр азырынча жок | No payouts yet |  |
+| `admin.payoutsAll` | Все | Баары | All |  |
+| `admin.payoutsDeleted` | Удалённые | Өчүрүлгөндөр | Deleted |  |
+| `admin.payoutTo` | ƒ Азамат @azamat | ƒ Азамат @azamat | ƒ Азамат @azamat |  |
+| `admin.payoutDeletedBadge` | удалена | өчүрүлгөн | deleted |  |
 | `admin.feedbackTitle` | Жалобы и предложения | Даттануулар жана сунуштар | Complaints and suggestions |  |
 | `admin.feedbackHint` | Пишут все: мастера, управляющие, владельцы. Ответ приходит автору в колокольчик. | Баары жазат: мастерлер, башкаруучулар, ээлер. Жооп авторго коңгуроо аркылуу барат. | Everyone writes: barbers, managers, owners. The reply goes to the author's bell. |  |
 | `admin.feedbackEmpty` | Пока никто ничего не написал | Азырынча эч ким эч нерсе жазган жок | Nobody has written anything yet |  |
@@ -465,6 +518,9 @@
 | `admin.kpiUnpaid` | Не оплачено | Төлөнгөн эмес | Unpaid |  |
 | `admin.addMember` | Добавить сотрудника | Кызматкер кошуу | Add employee |  |
 | `admin.addMemberHint` | Новый человек получит временный пароль. Если логин уже есть — ему уйдёт приглашение в эту точку. | Жаңы киши убактылуу сырсөз алат. Логин мурунтан бар болсо — ага ушул филиалга чакыруу кетет. | A new person gets a temporary password. If the login exists, they get an invitation to this location. |  |
+| `admin.addModeNew` | Новый человек | Жаңы киши | New person |  |
+| `admin.addModeInvite` | Пригласить по логину | Логин боюнча чакыруу | Invite by login |  |
+| `admin.inviteSent` | ƒ Приглашение отправлено: Азамат. Ему пришло уведомление. | ƒ Чакыруу жөнөтүлдү: Азамат. Ага билдирүү барды. | ƒ Invitation sent: Азамат. They got a notification. |  |
 | `admin.memberCreated` | Сотрудник добавлен. Передайте логин и пароль: | Кызматкер кошулду. Логин жана сырсөздү бериңиз: | Employee added. Give them the login and password: |  |
 | `admin.memberInvited` | Такой человек уже есть — ему отправлено приглашение в эту точку. | Мындай киши бар — ага ушул филиалга чакыруу жөнөтүлдү. | This person already exists — an invitation to this location was sent. |  |
 | `admin.notifyTitle` | Уведомления | Билдирүүлөр | Notifications |  |
@@ -534,7 +590,7 @@
 | `admin.filters.org` | Точка | Филиал | Location |  |
 | `admin.filters.type` | Тип оплаты | Төлөм түрү | Payment type |  |
 | `admin.filters.flag` | Отметки | Белгилер | Marks |  |
-| `admin.filters.search` | Мастер или комментарий | Мастер же комментарий | Barber or comment |  |
+| `admin.filters.search` | Сотрудник или комментарий | Кызматкер же комментарий | Employee or comment |  |
 | `admin.filters.apply` | Показать | Көрсөтүү | Show |  |
 | `admin.flags.duplicates` | Дубли | Кайталоолор | Duplicates |  |
 | `admin.flags.late` | Отправлено позже | Кечигип жөнөтүлгөн | Sent late |  |
@@ -543,12 +599,26 @@
 | `admin.table.date` | Дата | Дата | Date |  |
 | `admin.table.time` | Время | Убакыт | Time |  |
 | `admin.table.org` | Точка | Филиал | Location |  |
-| `admin.table.master` | Мастер | Мастер | Barber |  |
+| `admin.table.master` | Сотрудник | Кызматкер | Employee |  |
 | `admin.table.amount` | Сумма | Сумма | Amount |  |
 | `admin.table.type` | Тип | Түрү | Type |  |
 | `admin.table.marks` | Отметки | Белгилер | Marks |  |
 | `admin.table.comment` | Комментарий | Комментарий | Comment |  |
 | `admin.found` | ƒ Найдено: 5 | ƒ Табылды: 5 | ƒ Found: 5 |  |
+| `admin.sort.newest` | Сначала новые | Адегенде жаңылары | Newest first |  |
+| `admin.sort.oldest` | Сначала старые | Адегенде эскилери | Oldest first |  |
+| `admin.sort.big` | Сначала большие | Адегенде чоңдору | Largest first |  |
+| `admin.sort.small` | Сначала маленькие | Адегенде кичинелери | Smallest first |  |
+| `admin.sort.az` | По алфавиту А → Я | Алфавит боюнча А → Я | A → Z |  |
+| `admin.sort.za` | По алфавиту Я → А | Алфавит боюнча Я → А | Z → A |  |
+| `admin.sort.sortTitle` | Сортировка | Иреттөө | Sort |  |
+| `admin.sort.filterTitle` | Показать | Көрсөтүү | Show |  |
+| `admin.sort.all` | Все | Баары | All |  |
+| `admin.sort.withComment` | С комментарием | Комментарийи бар | With comment |  |
+| `admin.sort.noComment` | Без комментария | Комментарийи жок | Without comment |  |
+| `admin.sort.noMark` | Без отметок | Белгиси жок | No marks |  |
+| `admin.sort.reset` | Сбросить сортировку и фильтры | Иреттөөнү жана чыпкаларды тазалоо | Reset sorting and filters |  |
+| `admin.sort.live` | Новые отчёты появляются сами | Жаңы отчёттор өзү чыгат | New reports appear automatically |  |
 | `admin.page` | ƒ Стр. 40 из 5 | ƒ 5 беттен 40-бет | ƒ Page 40 of 5 | ⚠️ «Стр. 2 из 10» |
 | `admin.prev` | ← Назад | ← Артка | ← Back |  |
 | `admin.next` | Вперёд → | Алдыга → | Next → |  |

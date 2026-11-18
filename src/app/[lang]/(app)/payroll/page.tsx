@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Icon } from "@/components/icons";
-import { money, PayPeriodBar, payPeriod, rateSummary } from "@/components/payroll";
+import { isAllTime, LeftRows, money, PayPeriodBar, payPeriod, PeriodLines, rateSummary, splitLeft } from "@/components/payroll";
 import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { getContext } from "@/lib/context";
 import { formatDateTime, formatDay, todayInBishkek } from "@/lib/dates";
-import { loadPayroll } from "@/lib/payroll-data";
+import { roleLabel } from "@/lib/job-title";
+import { firstPayDay, loadPayroll } from "@/lib/payroll-data";
 import { periodQuery } from "@/lib/period";
 import { BackToDefaultButton, RateEditor, StaffSeesToggle } from "./rate-form";
 
@@ -30,22 +31,33 @@ async function Payroll({ searchParams }: { searchParams: PageProps<"/[lang]/payr
   const sp = await searchParams;
   if (!current || current.role !== "OWNER") redirect("/");
   const today = todayInBishkek();
-  const period = payPeriod(sp, today);
+  const all = isAllTime(sp);
+  const period = payPeriod(sp, today, all ? await firstPayDay(current.organizationId) : null);
 
   const data = await loadPayroll(current.organizationId, period, today);
   const total: Record<string, number> = {};
   for (const l of data.lines.values()) for (const [c, v] of Object.entries(l.pay)) total[c] = (total[c] ?? 0) + v;
-  const q = new URLSearchParams(periodQuery(period)).toString();
+  // «Осталось выплатить всем» — только долги: переплата одному не уменьшает то, что должны другому
+  const totalLeft: Record<string, number> = {};
+  for (const b of data.balances.values())
+    for (const [c, v] of Object.entries(splitLeft(b.left).owed)) totalLeft[c] = (totalLeft[c] ?? 0) + v;
+  const q = all ? "all=1" : new URLSearchParams(periodQuery(period)).toString();
 
   return (
     <>
       <p className="text-sm text-muted">{t.payroll.hint}</p>
-      <PayPeriodBar period={period} today={today} path="/payroll" />
+      <PayPeriodBar period={period} today={today} path="/payroll" all={all} />
 
-      <section className="rounded-3xl bg-gradient-to-br from-accent to-accent-strong p-5 text-accent-foreground shadow-card">
-        <div className="text-sm font-medium opacity-80">{t.payroll.total}</div>
-        <div className="tabular mt-2 text-3xl font-bold tracking-tight">{money(total)}</div>
-      </section>
+      <Card className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-sm text-muted">{t.payroll.total}</span>
+          <span className="tabular text-xl font-bold">{money(t, total)}</span>
+        </div>
+        <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2">
+          <span className="text-sm text-muted">{t.payroll.totalLeft}</span>
+          <span className={`tabular text-xl font-bold ${Object.keys(totalLeft).length ? "text-danger" : ""}`}>{money(t, totalLeft)}</span>
+        </div>
+      </Card>
 
       {data.people.length === 0 && <Card className="text-center text-muted">{t.payroll.nobody}</Card>}
 
@@ -53,7 +65,6 @@ async function Payroll({ searchParams }: { searchParams: PageProps<"/[lang]/payr
         const line = data.lines.get(p.userId)!;
         const cur = data.current.get(p.userId);
         const bal = data.balances.get(p.userId)!;
-        const hasPending = Object.values(bal.pending).some((v) => v !== 0);
         const rejected = data.lastStatus.get(p.userId) === "REJECTED";
         return (
           // Карточка целиком — ссылка на страницу человека
@@ -64,7 +75,7 @@ async function Payroll({ searchParams }: { searchParams: PageProps<"/[lang]/payr
           >
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-semibold">
-                {p.name} <span className="text-sm font-normal text-muted">· {t.roles[p.role]}</span>
+                {p.name} <span className="text-sm font-normal text-muted">· {roleLabel(t, p.role, p.title)}</span>
               </span>
               <span className="flex shrink-0 items-center gap-1 text-sm text-accent">
                 {!p.active && <Badge>{t.team.inactive}</Badge>}
@@ -74,25 +85,14 @@ async function Payroll({ searchParams }: { searchParams: PageProps<"/[lang]/payr
             <div className="text-sm text-muted">
               {rateSummary(t, cur?.effective ?? null)} {cur?.own ? "" : <span>({t.payroll.asDefault})</span>}
             </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <span>{t.payroll.clients(line.clients)}</span>
-              <span>{t.payroll.shifts(line.shifts)}</span>
-              <span className="text-muted">
-                {t.payroll.revenue}: <span className="tabular text-foreground">{money(line.revenue)}</span>
-              </span>
+            {/* Выручка → заработано → выплачено (зелёным) за период; остаток за всё время — красным (TZ 12д Д1) */}
+            <PeriodLines line={line} paid={data.periodPaid.get(p.userId)} compact />
+            <div className="flex flex-col gap-1 border-t border-border pt-2">
+              <LeftRows left={bal.left} />
             </div>
-            <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2">
-              <span className="text-sm text-muted">{t.payroll.earned}</span>
-              <span className="tabular text-xl font-bold">{money(line.pay)}</span>
-            </div>
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm text-muted">{t.payroll.left}</span>
-              <span className="tabular font-semibold">{money(bal.left)}</span>
-            </div>
-            {(hasPending || rejected) && (
+            {rejected && (
               <div className="flex flex-wrap gap-1">
-                {hasPending && <Badge tone="warning">{t.payroll.pendingBadge}: {money(bal.pending)}</Badge>}
-                {rejected && <Badge tone="danger">{t.payroll.rejectedBadge}</Badge>}
+                <Badge tone="danger">{t.payroll.rejectedBadge}</Badge>
               </div>
             )}
           </Link>

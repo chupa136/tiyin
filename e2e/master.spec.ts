@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { acceptDialogs, bigPhoto, db, login, orgId, userId } from "./helpers";
 
 test("быстрая кнопка → отчёт с фото: фото сжато, отчёт на сервере", async ({ page }) => {
-  acceptDialogs(page);
+  await acceptDialogs(page);
   await login(page, "erlan");
   await expect(page).toHaveURL(/\/report\/new/);
 

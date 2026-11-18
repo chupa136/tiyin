@@ -2,10 +2,17 @@
 // Пока приложение открыто — спрашиваем сервер раз в 20 с, при переходе между экранами,
 // при возврате в приложение и при появлении сети.
 
-export type PendingPayout = { id: string; amount: number; currency: string; from: string };
-export type UnreadState = { count: number; latest: { id: string; title: string } | null; payouts: PendingPayout[] };
+export type PendingPayout = { id: string; amount: number; currency: string; from: string; comment: string | null };
+export type UnreadState = {
+  count: number;
+  /** Отпечаток ролей/подписки (src/lib/notifications.ts): изменился — экран обновляется сам */
+  stamp: string;
+  latest: { id: string; title: string } | null;
+  payouts: PendingPayout[];
+};
 
-const payoutKey = (s: UnreadState | null) => s?.payouts.map((p) => p.id).join(",") ?? "";
+// Сумму могли изменить — табличка должна показать новую
+const payoutKey = (s: UnreadState | null) => s?.payouts.map((p) => `${p.id}:${p.amount}:${p.currency}:${p.comment ?? ""}`).join(",") ?? "";
 
 const POLL_MS = 20_000;
 const MIN_GAP_MS = 4_000; // переходы между экранами не должны заваливать сервер запросами
@@ -32,7 +39,12 @@ async function poll() {
     const res = await fetch("/api/notifications/unread", { cache: "no-store" });
     if (!res.ok) return;
     const next = (await res.json()) as UnreadState;
-    if (next.count !== state?.count || next.latest?.id !== state?.latest?.id || payoutKey(next) !== payoutKey(state)) {
+    if (
+      next.count !== state?.count ||
+      next.latest?.id !== state?.latest?.id ||
+      next.stamp !== state?.stamp ||
+      payoutKey(next) !== payoutKey(state)
+    ) {
       state = next;
       emit();
     }
@@ -84,7 +96,7 @@ export function dismissBanner(id: string) {
 
 /** Открыли список — всё прочитано. */
 export function markUnreadSeen() {
-  state = { count: 0, latest: null, payouts: state?.payouts ?? [] };
+  state = { count: 0, latest: null, stamp: state?.stamp ?? "", payouts: state?.payouts ?? [] };
   emit();
 }
 

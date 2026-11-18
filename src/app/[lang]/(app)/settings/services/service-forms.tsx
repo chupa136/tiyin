@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/components/app-dialog";
 import { useActionState, useState, useTransition } from "react";
 import { CurrencyPicker } from "@/components/currency-picker";
 import { Button, ErrorText, Field, Input } from "@/components/ui";
@@ -35,8 +36,9 @@ export function RemoveServiceButton({ id, name }: { id: string; name: string }) 
     <button
       type="button"
       disabled={pending}
-      onClick={() => {
-        if (window.confirm(t.services.confirmRemove(name))) start(() => void removeServiceAction(id));
+      onClick={async () => {
+        if (await askConfirm({ text: t.services.confirmRemove(name), ok: t.services.remove, tone: "danger" }))
+          start(() => void removeServiceAction(id));
       }}
       className="min-h-11 shrink-0 rounded-xl px-3 text-sm font-medium text-danger transition active:scale-95 disabled:opacity-50"
     >

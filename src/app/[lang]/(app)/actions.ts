@@ -24,7 +24,7 @@ export async function logoutAction(): Promise<void> {
 export async function answerPayoutAction(payoutId: string, accept: boolean): Promise<{ ok: boolean }> {
   const user = await requireUser();
   const { count } = await db.payout.updateMany({
-    where: { id: payoutId, userId: user.id, status: "PENDING" },
+    where: { id: payoutId, userId: user.id, status: "PENDING", deletedAt: null },
     data: { status: accept ? "ACCEPTED" : "REJECTED", answeredAt: new Date() },
   });
   refresh();

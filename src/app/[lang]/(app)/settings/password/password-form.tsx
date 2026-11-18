@@ -6,7 +6,7 @@ import { PASSWORD_MIN_LENGTH } from "@/config/app";
 import { useT } from "@/i18n/client";
 import { changePasswordAction, type PasswordState } from "./actions";
 
-export function PasswordForm() {
+export function PasswordForm({ mustChange = false }: { mustChange?: boolean }) {
   const t = useT();
   const [state, action, pending] = useActionState<PasswordState, FormData>(changePasswordAction, {});
 
@@ -18,9 +18,12 @@ export function PasswordForm() {
 
   return (
     <form action={action} className="flex flex-col gap-4">
-      <Field label={t.password.current}>
-        <Input name="current" type="password" autoComplete="current-password" required />
-      </Field>
+      {/* После входа по временному паролю его второй раз не спрашиваем — только новый и повтор */}
+      {!mustChange && (
+        <Field label={t.password.current}>
+          <Input name="current" type="password" autoComplete="current-password" required />
+        </Field>
+      )}
       <Field label={t.password.new} hint={t.password.tooShort(PASSWORD_MIN_LENGTH)}>
         <Input name="next" type="password" autoComplete="new-password" minLength={PASSWORD_MIN_LENGTH} required />
       </Field>

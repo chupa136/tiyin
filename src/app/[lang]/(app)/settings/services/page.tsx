@@ -35,7 +35,7 @@ async function Services() {
           <div key={s.id} className="flex items-center justify-between gap-3 py-2">
             <div className="min-w-0">
               <div className="truncate font-medium">{s.name}</div>
-              <div className="tabular text-sm text-muted">{formatMoney(s.amount, s.currency)}</div>
+              <div className="tabular text-sm text-muted">{formatMoney(s.amount, s.currency, t.lang)}</div>
             </div>
             <RemoveServiceButton id={s.id} name={s.name} />
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/icons";
 
 export type DropdownOption = { value: string; label: string };
@@ -34,7 +34,9 @@ export function Dropdown({
   const [inner, setInner] = useState(defaultValue ?? options[0]?.value ?? "");
   const current = value ?? inner;
   const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState<CSSProperties>({});
   const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
   const label = options.find((o) => o.value === current)?.label ?? "";
 
@@ -52,6 +54,37 @@ export function Dropdown({
     };
   }, [open]);
 
+  // Список — поверх страницы (position: fixed), не внутри карточки или таблицы с прокруткой:
+  // иначе у последних строк он прятался внизу и приходилось крутить (TZ 12д А2).
+  // Снизу мало места — открывается вверх.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = buttonRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const gap = 6;
+      const want = Math.min(288, options.length * 40 + 16);
+      const below = window.innerHeight - r.bottom - gap;
+      const up = below < want && r.top - gap > below;
+      const width = Math.max(r.width, 192);
+      const left = Math.min(r.left, window.innerWidth - width - 8);
+      setPlace({
+        position: "fixed",
+        left: Math.max(8, left),
+        width,
+        maxHeight: Math.max(120, Math.min(288, up ? r.top - gap - 8 : below - 8)),
+        ...(up ? { bottom: window.innerHeight - r.top + gap } : { top: r.bottom + gap }),
+      });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, options.length]);
+
   function pick(v: string) {
     setOpen(false);
     if (value === undefined) setInner(v);
@@ -66,6 +99,7 @@ export function Dropdown({
   return (
     <div ref={ref} className={`relative ${className}`}>
       <button
+        ref={buttonRef}
         type="button"
         disabled={disabled}
         aria-label={ariaLabel}
@@ -87,7 +121,8 @@ export function Dropdown({
           id={listId}
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute left-0 right-0 top-[calc(100%+0.375rem)] z-30 max-h-72 min-w-48 overflow-auto rounded-2xl border border-border bg-surface p-1.5 shadow-xl"
+          style={place}
+          className="z-50 overflow-auto rounded-2xl border border-border bg-surface p-1.5 shadow-xl"
         >
           {options.map((o) => {
             const active = o.value === current;

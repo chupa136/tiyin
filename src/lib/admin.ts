@@ -71,6 +71,7 @@ export type TreeMember = {
   name: string;
   login: string;
   role: Role;
+  title: string | null;
   active: boolean;
   blocked: boolean;
 };
@@ -116,6 +117,7 @@ export async function adminTree(today: DayString): Promise<TreeBusiness[]> {
               select: {
                 id: true,
                 role: true,
+                title: true,
                 active: true,
                 user: { select: { id: true, name: true, login: true, blockedAt: true } },
               },
@@ -169,6 +171,7 @@ export async function adminTree(today: DayString): Promise<TreeBusiness[]> {
         name: m.user.name,
         login: m.user.login,
         role: m.role,
+        title: m.title,
         active: m.active,
         blocked: m.user.blockedAt !== null,
       })),
@@ -180,7 +183,40 @@ export async function adminTree(today: DayString): Promise<TreeBusiness[]> {
 
 export const ADMIN_FLAGS = ["duplicates", "late", "deleted", "photo"] as const;
 export type AdminFlag = (typeof ADMIN_FLAGS)[number];
-export type AdminReportFilters = { orgId?: string; type?: string; flag?: AdminFlag; q?: string };
+export type AdminReportFilters = {
+  orgId?: string;
+  type?: string;
+  flag?: AdminFlag;
+  q?: string;
+  /** Сотрудник (TZ 12д Б2) */
+  masterId?: string;
+  /** С комментарием / без */
+  comment?: "with" | "without";
+};
+
+/** Сортировка по колонке таблицы (TZ 12д Б2). На сервере — по всем отчётам, не только по странице. */
+export const ADMIN_SORTS = ["date", "org", "master", "amount", "type"] as const;
+export type AdminSortBy = (typeof ADMIN_SORTS)[number];
+export type AdminSort = { by: AdminSortBy; dir: "asc" | "desc" };
+export const DEFAULT_ADMIN_SORT: AdminSort = { by: "date", dir: "desc" };
+
+function adminOrderBy(s: AdminSort): Prisma.ReportOrderByWithRelationInput[] {
+  const d = s.dir;
+  // При равенстве — свежие сверху
+  const date: Prisma.ReportOrderByWithRelationInput[] = [{ businessDate: "desc" }, { deviceCreatedAt: "desc" }];
+  switch (s.by) {
+    case "date":
+      return [{ businessDate: d }, { deviceCreatedAt: d }];
+    case "amount":
+      return [{ amount: d }, ...date];
+    case "org":
+      return [{ organization: { name: d } }, ...date];
+    case "master":
+      return [{ master: { name: d } }, ...date];
+    case "type":
+      return [{ paymentTypeCode: d }, ...date];
+  }
+}
 export const ADMIN_PAGE = 50;
 
 function adminReportWhere(period: Period, f: AdminReportFilters): Prisma.ReportWhereInput {
@@ -198,6 +234,8 @@ function adminReportWhere(period: Period, f: AdminReportFilters): Prisma.ReportW
     businessDate: { gte: dayToDbDate(period.from), lte: dayToDbDate(period.to) },
     ...(f.orgId ? { organizationId: f.orgId } : {}),
     ...(f.type ? { paymentTypeCode: f.type } : {}),
+    ...(f.masterId ? { masterId: f.masterId } : {}),
+    ...(f.comment === "with" ? { comment: { not: null } } : f.comment === "without" ? { comment: null } : {}),
     ...(f.q
       ? {
           OR: [
@@ -211,13 +249,13 @@ function adminReportWhere(period: Period, f: AdminReportFilters): Prisma.ReportW
   };
 }
 
-export async function adminReports(period: Period, f: AdminReportFilters, page: number) {
+export async function adminReports(period: Period, f: AdminReportFilters, page: number, sort: AdminSort = DEFAULT_ADMIN_SORT) {
   const where = adminReportWhere(period, f);
   const [reports, total, groups] = await Promise.all([
     db.report.findMany({
       where,
       select: { ...reportListSelect, businessDate: true },
-      orderBy: [{ businessDate: "desc" }, { deviceCreatedAt: "desc" }],
+      orderBy: adminOrderBy(sort),
       skip: (page - 1) * ADMIN_PAGE,
       take: ADMIN_PAGE,
     }),
@@ -234,6 +272,34 @@ export async function adminReports(period: Period, f: AdminReportFilters, page: 
       groups.map((g) => ({ key: "t", amount: g._sum.amount ?? 0, currency: g.currency, paymentTypeCode: g.paymentTypeCode, count: g._count._all })),
     ).get("t") ?? EMPTY;
   return { reports, total, totals, pages: Math.max(1, Math.ceil(total / ADMIN_PAGE)) };
+}
+
+/** Сотрудники с отчётами за период (с учётом остальных фильтров) — для фильтра в заголовке «Сотрудник». */
+export async function adminReportMasters(period: Period, f: AdminReportFilters) {
+  const groups = await db.report.groupBy({
+    by: ["masterId"],
+    where: adminReportWhere(period, { ...f, masterId: undefined }),
+    _count: { _all: true },
+    orderBy: { _count: { masterId: "desc" } },
+    take: 100,
+  });
+  const users = await db.user.findMany({
+    where: { id: { in: groups.map((g) => g.masterId) } },
+    select: { id: true, name: true, login: true },
+    orderBy: { name: "asc" },
+  });
+  return users;
+}
+
+/** «Отпечаток» отчётов: появился новый, изменён или удалён → другой (живое обновление, TZ 12д Б1). */
+export async function reportsStamp(organizationId?: string): Promise<string> {
+  const where = organizationId ? { organizationId } : {};
+  const [agg, count] = await Promise.all([
+    db.report.aggregate({ where, _max: { serverReceivedAt: true, editedAt: true, deletedAt: true } }),
+    db.report.count({ where }),
+  ]);
+  const m = agg._max;
+  return [count, m.serverReceivedAt?.getTime() ?? 0, m.editedAt?.getTime() ?? 0, m.deletedAt?.getTime() ?? 0].join(":");
 }
 
 /** Все точки для фильтра: «Барбершоп — Точка». */

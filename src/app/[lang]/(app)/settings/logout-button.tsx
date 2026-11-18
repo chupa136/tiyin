@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/components/app-dialog";
 import { useTransition } from "react";
 import { Button } from "@/components/ui";
 import { useT } from "@/i18n/client";
@@ -14,7 +15,7 @@ export function useLogout() {
     start(async () => {
       // Неотправленные отчёты не удаляем: они уйдут, когда этот человек снова войдёт.
       const waiting = await countPending();
-      if (waiting > 0 && !window.confirm(t.outbox.logoutPending(waiting))) return;
+      if (waiting > 0 && !(await askConfirm({ text: t.outbox.logoutPending(waiting), ok: t.settings.logout, tone: "danger" }))) return;
       await logoutAction();
       await clearPageCache();
       window.location.replace("/login");

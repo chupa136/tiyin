@@ -7,7 +7,7 @@ test.afterAll(async () => {
   await db.user.updateMany({ data: { lang: "ru" } });
 });
 
-test("кыргызский сохраняется в аккаунте и после входа на другом телефоне", async ({ page, context }) => {
+test("кыргызский сохраняется в аккаунте и после входа на другом телефоне", async ({ page, browser }, testInfo) => {
   await login(page, "erlan");
   await expect(page).toHaveURL(/\/report\/new/);
   await page.goto("/settings");
@@ -19,16 +19,18 @@ test("кыргызский сохраняется в аккаунте и пос�
   // Адрес не изменился — язык подставляется незаметно
   await expect(page).toHaveURL(/\/settings$/);
 
-  // «Другой телефон»: ни сессии, ни cookie языка. Сначала уйти со страницы — иначе ответ на её фоновый
-  // запрос (опрос уведомлений) придёт после очистки и вернёт cookie сессии (proxy её продлевает)
-  await page.goto("about:blank");
-  await context.clearCookies();
-  await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "Вход" })).toBeVisible();
-  await login(page, "erlan");
-  await expect(page).toHaveURL(/\/report\/new/);
-  await expect(page.getByRole("heading", { name: "Жаңы отчёт" })).toBeVisible();
-  await expect(page.getByText("Сумма")).toBeVisible();
+  // «Другой телефон» — отдельный браузер: ни сессии, ни cookie языка, ни офлайн-кэша.
+  // (Очищать cookie в том же браузере ненадёжно: Service Worker в этот момент сохраняет экраны,
+  // и ответ возвращает cookie сессии.)
+  const other = await browser.newContext(testInfo.project.use);
+  const phone2 = await other.newPage();
+  await phone2.goto("/login");
+  await expect(phone2.getByRole("heading", { name: "Вход" })).toBeVisible();
+  await login(phone2, "erlan");
+  await expect(phone2).toHaveURL(/\/report\/new/);
+  await expect(phone2.getByRole("heading", { name: "Жаңы отчёт" })).toBeVisible();
+  await expect(phone2.getByText("Сумма")).toBeVisible();
+  await other.close();
 
   // Вернуть русский
   await page.goto("/settings");

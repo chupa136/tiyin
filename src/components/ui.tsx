@@ -90,3 +90,47 @@ export function PageTitle({ children, aside }: { children: ReactNode; aside?: Re
     </div>
   );
 }
+
+/**
+ * Переключатель в стиле приложения (вместо квадратной системной галочки).
+ * Это кнопка с role="switch": нажимается вся строка — подпись и пояснение тоже.
+ */
+export function Switch({
+  checked,
+  onChange,
+  label,
+  hint,
+  hintTone = "muted",
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: ReactNode;
+  hint?: ReactNode;
+  hintTone?: "muted" | "warning";
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="flex w-full items-start gap-3 rounded-2xl text-left text-sm transition active:scale-[0.99] disabled:opacity-50"
+    >
+      <span className="flex flex-1 flex-col gap-1">
+        <span className="font-medium">{label}</span>
+        {hint && <span className={hintTone === "warning" ? "text-warning" : "text-muted"}>{hint}</span>}
+      </span>
+      <span
+        aria-hidden
+        className={`relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? "bg-accent" : "bg-border"}`}
+      >
+        <span
+          className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-[left] ${checked ? "left-[1.375rem]" : "left-0.5"}`}
+        />
+      </span>
+    </button>
+  );
+}

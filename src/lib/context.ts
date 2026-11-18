@@ -11,6 +11,8 @@ export type OrgMembership = {
   orgName: string;
   businessId: string;
   role: Role;
+  /** Должность словами (TZ 12д Е4), null — по роли */
+  title: string | null;
   largeAmountKgs: number;
   largeAmountUsd: number;
   /** Подписка барбершопа оплачена по этот день (null — срок не ведётся). */
@@ -33,6 +35,7 @@ const loadMemberships = cache(async (userId: string): Promise<OrgMembership[]> =
     select: {
       organizationId: true,
       role: true,
+      title: true,
       organization: {
         select: { name: true, businessId: true, largeAmountKgs: true, largeAmountUsd: true, business: { select: { paidUntil: true } } },
       },
@@ -45,6 +48,7 @@ const loadMemberships = cache(async (userId: string): Promise<OrgMembership[]> =
     orgName: m.organization.name,
     businessId: m.organization.businessId,
     role: m.role,
+    title: m.title,
     largeAmountKgs: m.organization.largeAmountKgs,
     largeAmountUsd: m.organization.largeAmountUsd,
     paidUntil: m.organization.business.paidUntil ? dbDateToDay(m.organization.business.paidUntil) : null,

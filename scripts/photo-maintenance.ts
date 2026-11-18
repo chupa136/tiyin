@@ -2,13 +2,15 @@
 //   npm run photos:maintain            — только показать, что будет сделано
 //   npm run photos:maintain -- --apply — сделать
 // Правило — src/lib/photo-policy.ts: ≥3 дней — пережать до 800px/q45 (~50–80 КБ),
-// ≥ photoRetentionDays точки — удалить файл и отметить photoDeletedAt.
+// отчёт раньше 1-го числа (photoRetentionMonths − 1) месяцев назад — удалить файл и отметить photoDeletedAt.
+// Срок — календарные месяцы целиком (TZ 12д Д5): при 3 месяцах 18 ноября хранятся сентябрь, октябрь, ноябрь.
 import { rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import sharp from "sharp";
 import { PHOTO_ARCHIVE_MAX_SIDE, PHOTO_ARCHIVE_QUALITY } from "../src/config/app";
-import { photoAction } from "../src/lib/photo-policy";
+import { dbDateToDay, todayInBishkek } from "../src/lib/dates";
+import { photoAction, photoKeepFrom } from "../src/lib/photo-policy";
 
 const apply = process.argv.includes("--apply");
 const ROOT = path.join(process.cwd(), "storage", "photos");
@@ -23,9 +25,16 @@ function absolute(rel: string): string {
 
 async function main() {
   const now = Date.now();
+  const today = todayInBishkek();
   const photos = await db.report.findMany({
     where: { photoPath: { not: null }, photoDeletedAt: null, photoUploadedAt: { not: null } },
-    select: { id: true, photoPath: true, photoUploadedAt: true, organization: { select: { photoRetentionDays: true } } },
+    select: {
+      id: true,
+      photoPath: true,
+      photoUploadedAt: true,
+      businessDate: true,
+      organization: { select: { photoRetentionMonths: true } },
+    },
   });
 
   const stats = { keep: 0, compress: 0, delete: 0, missing: 0, savedBytes: 0 };
@@ -33,7 +42,8 @@ async function main() {
     const file = absolute(p.photoPath!);
     const size = await stat(file).then((s) => s.size).catch(() => -1);
     const ageDays = (now - p.photoUploadedAt!.getTime()) / DAY;
-    const action = photoAction(ageDays, Math.max(size, 0), p.organization.photoRetentionDays);
+    const keepFrom = photoKeepFrom(today, p.organization.photoRetentionMonths);
+    const action = photoAction(ageDays, Math.max(size, 0), dbDateToDay(p.businessDate), keepFrom);
 
     if (size < 0 && action !== "delete") {
       stats.missing++;

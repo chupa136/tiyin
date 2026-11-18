@@ -36,6 +36,8 @@ async function Notifications() {
           id: i.id,
           title: i.notification.title,
           body: i.notification.body,
+          href: i.notification.href,
+          system: i.notification.system,
           at: formatDateTime(i.notification.createdAt, t.lang),
           unread: !i.readAt,
         }))}

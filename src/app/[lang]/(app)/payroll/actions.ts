@@ -5,9 +5,9 @@ import { getT } from "@/i18n/server";
 import { getContext } from "@/lib/context";
 import { dayToDbDate, isValidDay } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { CURRENCY_RE, DEFAULT_CURRENCY, MAX_AMOUNT_MINOR } from "@/config/app";
-import { parseAmount, parseAmountOrZero } from "@/lib/money";
+import { parseAmountOrZero } from "@/lib/money";
 import { parsePercent } from "@/lib/payroll";
+import { deletePayout, editPayout, readPayoutForm } from "@/lib/payouts";
 
 export type RateState = { error?: string; ok?: boolean };
 
@@ -100,22 +100,38 @@ export async function backToDefaultAction(targetUserId: string, effectiveFrom: s
 
 export type PayoutState = { error?: string; ok?: boolean };
 
-/** Выплата сотруднику: только владелец, только человеку своей точки. Статус — «ждёт подтверждения». */
+/**
+ * Выплата сотруднику: только владелец, только человеку своей точки. Статус — «ждёт подтверждения».
+ * Больше остатка — можно, но с комментарием (TZ 12д Г2).
+ */
 export async function createPayoutAction(targetUserId: string, _prev: PayoutState, fd: FormData): Promise<PayoutState> {
   const t = await getT();
   const scope = await ownerScope();
   if (!scope || !(await isStaff(scope.orgId, targetUserId))) return { error: t.common.forbidden };
-  const amount = parseAmount(String(fd.get("amount") ?? ""));
-  if (amount === null || amount <= 0 || amount > MAX_AMOUNT_MINOR) return { error: t.payroll.payInvalid };
-  const currency = String(fd.get("currency") ?? DEFAULT_CURRENCY).trim().toUpperCase();
-  if (!CURRENCY_RE.test(currency)) return { error: t.currency.invalid };
-  const comment = String(fd.get("comment") ?? "").trim().slice(0, 500) || null;
-
-  await db.payout.create({
-    data: { organizationId: scope.orgId, userId: targetUserId, amount, currency, comment, createdById: scope.userId },
-  });
+  const input = await readPayoutForm(t, fd, scope.orgId, targetUserId);
+  if ("error" in input) return input;
+  await db.payout.create({ data: { organizationId: scope.orgId, userId: targetUserId, ...input, createdById: scope.userId } });
   refresh();
   return { ok: true };
+}
+
+/** Владелец исправляет выплату, пока сотрудник не нажал «Получил(а)» (TZ 12д Г4). */
+export async function editPayoutAction(payoutId: string, _prev: PayoutState, fd: FormData): Promise<PayoutState> {
+  const t = await getT();
+  const { user, current } = await getContext();
+  if (!current || current.role !== "OWNER") return { error: t.common.forbidden };
+  const r = await editPayout(t, payoutId, { id: user.id, name: user.name, isAdmin: false, ownerOf: current.organizationId }, fd);
+  if (r.ok) refresh();
+  return r;
+}
+
+export async function deletePayoutAction(payoutId: string): Promise<PayoutState> {
+  const t = await getT();
+  const { user, current } = await getContext();
+  if (!current || current.role !== "OWNER") return { error: t.common.forbidden };
+  const r = await deletePayout(t, payoutId, { id: user.id, name: user.name, isAdmin: false, ownerOf: current.organizationId });
+  if (r.ok) refresh();
+  return r;
 }
 
 /** Видят ли сотрудники точки свои деньги — сразу всем. */

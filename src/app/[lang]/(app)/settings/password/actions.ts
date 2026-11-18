@@ -17,10 +17,16 @@ export async function changePasswordAction(_prev: PasswordState, formData: FormD
 
   if (next.length < PASSWORD_MIN_LENGTH) return { error: t.password.tooShort(PASSWORD_MIN_LENGTH) };
   if (next !== repeat) return { error: t.password.mismatch };
-  if (next === current) return { error: t.password.sameAsOld };
 
   const row = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } });
-  if (!(await verifyPassword(current, row.passwordHash))) return { error: t.password.wrongCurrent };
+  if (user.mustChangePassword) {
+    // Обязательная смена сразу после входа по временному паролю: человек только что ввёл его на экране входа,
+    // второй раз не спрашиваем (решение пользователя 2026-11-18). Новый не должен совпадать с временным.
+    if (await verifyPassword(next, row.passwordHash)) return { error: t.password.sameAsOld };
+  } else {
+    if (next === current) return { error: t.password.sameAsOld };
+    if (!(await verifyPassword(current, row.passwordHash))) return { error: t.password.wrongCurrent };
+  }
 
   await db.user.update({
     where: { id: user.id },

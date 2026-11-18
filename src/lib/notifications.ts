@@ -1,16 +1,18 @@
 import "server-only";
 import type { Role } from "@prisma/client";
 import { cache } from "react";
+import { dictionaries, type Dictionary } from "@/i18n";
+import { isLang } from "@/i18n/langs";
 import { db } from "@/lib/db";
 
-export type PendingPayout = { id: string; amount: number; currency: string; from: string };
+export type PendingPayout = { id: string; amount: number; currency: string; from: string; comment: string | null };
 
 /**
  * Непрочитанные (сколько и последнее) + выплаты, ждущие ответа, — для колокольчика и зелёных полос.
  * Тот же ответ отдаёт /api/notifications/unread для опроса с телефона.
  */
 export async function loadUnread(userId: string) {
-  const [count, latest, payouts] = await Promise.all([
+  const [count, latest, payouts, stamp] = await Promise.all([
     db.notificationRecipient.count({ where: { userId, readAt: null } }),
     db.notificationRecipient.findFirst({
       where: { userId, readAt: null },
@@ -18,17 +20,36 @@ export async function loadUnread(userId: string) {
       select: { notification: { select: { id: true, title: true } } },
     }),
     db.payout.findMany({
-      where: { userId, status: "PENDING" },
+      where: { userId, status: "PENDING", deletedAt: null },
       orderBy: { createdAt: "asc" },
       take: 5,
-      select: { id: true, amount: true, currency: true, createdBy: { select: { name: true } } },
+      select: { id: true, amount: true, currency: true, comment: true, createdBy: { select: { name: true } } },
     }),
+    contextStamp(userId),
   ]);
   return {
     count,
+    stamp,
     latest: latest?.notification ?? null,
-    payouts: payouts.map((p): PendingPayout => ({ id: p.id, amount: p.amount, currency: p.currency, from: p.createdBy.name })),
+    payouts: payouts.map(
+      (p): PendingPayout => ({ id: p.id, amount: p.amount, currency: p.currency, from: p.createdBy.name, comment: p.comment }),
+    ),
   };
+}
+
+/**
+ * «Отпечаток» того, что видно в шапке: точки, роли, должности, оплачено до.
+ * Админ поменял роль или продлил подписку → отпечаток другой → телефон сам обновляет экран (TZ 12д А3, А4).
+ */
+async function contextStamp(userId: string): Promise<string> {
+  const rows = await db.membership.findMany({
+    where: { userId, active: true, organization: { archivedAt: null, business: { blockedAt: null } } },
+    orderBy: { organizationId: "asc" },
+    select: { organizationId: true, role: true, title: true, organization: { select: { business: { select: { paidUntil: true } } } } },
+  });
+  return rows
+    .map((r) => `${r.organizationId}:${r.role}:${r.title ?? ""}:${r.organization.business.paidUntil?.toISOString() ?? ""}`)
+    .join("|");
 }
 
 /** Один раз за рендер (шапка и полосы). */
@@ -39,7 +60,7 @@ export function listNotifications(userId: string) {
     where: { userId },
     orderBy: { notification: { createdAt: "desc" } },
     take: 100,
-    select: { id: true, readAt: true, notification: { select: { title: true, body: true, createdAt: true } } },
+    select: { id: true, readAt: true, notification: { select: { title: true, body: true, href: true, system: true, createdAt: true } } },
   });
 }
 
@@ -95,6 +116,8 @@ export function orgsWithPeople() {
 /** История отправленного: сколько получили и сколько прочитали. */
 export async function sentNotifications() {
   const list = await db.notification.findMany({
+    // Служебные (приглашение, изменение выплаты) — не рассылки админа
+    where: { system: false },
     orderBy: { createdAt: "desc" },
     take: 50,
     select: { id: true, title: true, body: true, audience: true, createdAt: true, _count: { select: { recipients: true } } },
@@ -106,4 +129,22 @@ export async function sentNotifications() {
   });
   const readOf = new Map(read.map((r) => [r.notificationId, r._count._all]));
   return list.map((n) => ({ ...n, total: n._count.recipients, read: readOf.get(n.id) ?? 0 }));
+}
+
+/**
+ * Служебное уведомление одному человеку на ЕГО языке (TZ 12д Г4, Е3): приглашение, изменение выплаты.
+ * В «Уведомлениях» админки не показывается (system = true).
+ */
+export async function notifyUser(
+  userId: string,
+  createdById: string,
+  build: (t: Dictionary) => { title: string; body: string },
+  href?: string,
+) {
+  const u = await db.user.findUnique({ where: { id: userId }, select: { lang: true, isAdmin: true } });
+  if (!u || u.isAdmin) return;
+  const { title, body } = build(dictionaries[isLang(u.lang) ? u.lang : "ru"]);
+  await db.notification.create({
+    data: { title, body, href: href ?? null, system: true, audience: title, createdById, recipients: { create: { userId } } },
+  });
 }

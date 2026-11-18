@@ -7,6 +7,7 @@ import type { Dictionary } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { adminKpis, adminTree, requireAdmin, type TreeBusiness, type TreeMember, type TreeOrg } from "@/lib/admin";
 import { formatDay, todayInBishkek } from "@/lib/dates";
+import { roleLabel } from "@/lib/job-title";
 import { formatMoney, sortCurrencies } from "@/lib/money";
 import {
   deleteBusinessAction,
@@ -14,11 +15,13 @@ import {
   deleteUserAction,
   renameAction,
   setBusinessBlockedAction,
+  setMemberTitleAction,
   setMembershipActiveAction,
   setOrgBlockedAction,
   setUserBlockedAction,
 } from "./actions";
 import { subscriptionStatus } from "@/lib/subscription";
+import { TitleEditButton } from "../(app)/team/team-forms";
 import { AddMemberButton, AddOrgForm, AdminHeaderActions, ResetPasswordButton, RoleSelect, SubscriptionControls } from "./admin-forms";
 
 export default async function AdminPage() {
@@ -53,7 +56,7 @@ async function Overview() {
   const today = todayInBishkek();
   const [kpi, tree] = await Promise.all([adminKpis(today), adminTree(today)]);
   const sums = sortCurrencies(Object.keys(kpi.today.currencies))
-    .map((c) => formatMoney(kpi.today.currencies[c]!.total, c))
+    .map((c) => formatMoney(kpi.today.currencies[c]!.total, c, t.lang))
     .join(" · ");
 
   return (
@@ -62,7 +65,7 @@ async function Overview() {
         <Tile label={t.admin.kpi.today} value={kpi.today.count} />
         <div className="col-span-2 rounded-2xl bg-gradient-to-br from-accent to-accent-strong p-4 text-accent-foreground shadow-card">
           <div className="text-xs font-medium opacity-80">{t.admin.kpi.sum}</div>
-          <div className="tabular mt-1 text-2xl font-bold tracking-tight">{sums || formatMoney(0, "KGS")}</div>
+          <div className="tabular mt-1 text-2xl font-bold tracking-tight">{sums || formatMoney(0, "KGS", t.lang)}</div>
         </div>
         <Tile label={t.admin.kpi.masters} value={kpi.activeMasters} />
         <Tile label={t.admin.kpi.orgs} value={kpi.orgs} />
@@ -214,7 +217,10 @@ async function MemberRow({ m, adminId }: { m: TreeMember; adminId: string }) {
     <tr className={m.active ? "" : "opacity-50"}>
       <td className="py-2 pr-3">
         <div className="font-medium">{m.name}</div>
-        <div className="text-xs text-muted">@{m.login}</div>
+        <div className="text-xs text-muted">
+          @{m.login}
+          {m.title && <> · {roleLabel(t, m.role, m.title)}</>}
+        </div>
       </td>
       <td className="py-2 pr-3">
         <RoleSelect membershipId={m.membershipId} name={m.name} role={m.role} />
@@ -227,6 +233,9 @@ async function MemberRow({ m, adminId }: { m: TreeMember; adminId: string }) {
       </td>
       <td className="py-2">
         <div className="flex flex-wrap justify-end gap-1.5">
+          {m.role !== "OWNER" && (
+            <TitleEditButton name={m.name} title={m.title} run={setMemberTitleAction.bind(null, m.membershipId)} small />
+          )}
           {!self && <ResetPasswordButton userId={m.userId} name={m.name} />}
           {!self && (
             <ConfirmAction

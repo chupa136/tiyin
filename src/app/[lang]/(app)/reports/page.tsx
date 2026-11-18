@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { PendingReports } from "@/components/outbox";
+import { LiveRefresh } from "@/components/live-refresh";
 import { PeriodBar, ReportList } from "@/components/reports";
 import { Icon } from "@/components/icons";
 import { PageTitle, Skeleton } from "@/components/ui";
@@ -96,6 +97,8 @@ async function Reports({ searchParams }: { searchParams: PageProps<"/[lang]/repo
       </PageTitle>
       <PendingReports userId={user.id} showMaster />
       <PeriodBar period={period} path="/reports" params={filterParams} />
+      {/* Новые отчёты мастеров появляются сами, без обновления страницы (TZ 12д Б1) */}
+      <LiveRefresh org={current.organizationId} />
       {flag && (
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-warning/10 px-3 py-2 text-sm">
           <span>
