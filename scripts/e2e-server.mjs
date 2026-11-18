@@ -27,7 +27,7 @@ run("npx tsx prisma/seed.ts");
 const server = spawn("npx", ["next", "start", "-p", PORT], {
   stdio: "inherit",
   shell: true,
-  env: { ...process.env, DATABASE_URL: url, NODE_ENV: "production", ALLOW_HTTP_COOKIE: "1" },
+  env: { ...process.env, DATABASE_URL: url, NODE_ENV: "production", ALLOW_HTTP_COOKIE: "1", LOGIN_IP_MAX: "100000" },
 });
 const stop = () => server.kill();
 process.on("SIGINT", stop);

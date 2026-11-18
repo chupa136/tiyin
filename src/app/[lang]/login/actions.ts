@@ -1,19 +1,24 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { LOGIN_LOCK_MINUTES, LOGIN_MAX_FAILS } from "@/config/app";
+import { headers } from "next/headers";
+import { LOGIN_IP_MAX, LOGIN_IP_WINDOW_MINUTES, LOGIN_LOCK_MINUTES, LOGIN_MAX_FAILS } from "@/config/app";
 import { setLangCookie } from "@/i18n/actions";
 import { isLang } from "@/i18n/langs";
 import { getT } from "@/i18n/server";
 import { createSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { normalizeLogin, verifyPassword } from "@/lib/password";
+import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 
 export type LoginState = { error?: string; login?: string; ok?: boolean };
 
 // Для несуществующего логина всё равно считаем bcrypt, чтобы по времени ответа
 // нельзя было понять, есть ли такой пользователь.
 let dummyHash: string | undefined;
+
+// Перебор с одного IP по многим логинам и «засыпание» входа (TZ 12е Ж5)
+const ipLimit = createRateLimiter({ max: LOGIN_IP_MAX, windowMs: LOGIN_IP_WINDOW_MINUTES * 60_000 });
 
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const t = await getT();
@@ -22,6 +27,9 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   const fail = (error: string = t.login.invalid) => ({ error, login });
 
   if (!login || !password) return fail();
+
+  const wait = ipLimit(clientIp(await headers()));
+  if (wait > 0) return fail(t.login.locked(Math.ceil(wait / 60_000)));
 
   const user = await db.user.findUnique({ where: { login } });
   if (!user) {

@@ -13,6 +13,9 @@ export const SESSION_RENEW_DAYS = 15;
 
 export const LOGIN_MAX_FAILS = 5;
 export const LOGIN_LOCK_MINUTES = 5;
+/** С одного IP — не больше стольких попыток входа за окно (весь салон за одним Wi-Fi — с запасом). */
+export const LOGIN_IP_MAX = Number(process.env.LOGIN_IP_MAX) || 30; // тестовый сервер e2e ставит больше
+export const LOGIN_IP_WINDOW_MINUTES = 15;
 export const PASSWORD_MIN_LENGTH = 6;
 export const GENERATED_PASSWORD_LENGTH = 8;
 

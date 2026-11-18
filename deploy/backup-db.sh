@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Бэкап базы на сервере (запускает таймер tyiyn-backup каждую ночь, от пользователя postgres).
-#   bash backup-db.sh <база> <папка>
+# Бэкап базы на сервере (таймер tyiyn-backup каждую ночь и deploy-app.sh перед миграцией, от пользователя postgres).
+# На сервере лежит копией в /usr/local/bin/tyiyn-backup-db (владелец root).
+#   sudo -u postgres tyiyn-backup-db <база> <папка>
 # Хранит последние 14 копий; более старые переносит в <папка>/_old (не удаляет — по правилу пользователя;
 # одна копия ~ 1–10 МБ, места хватит на годы).
 # Восстановить: sudo -u postgres pg_restore --clean --if-exists -d <база> <файл.dump>
