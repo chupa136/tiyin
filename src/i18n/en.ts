@@ -405,7 +405,7 @@ export const en: Dictionary = {
     payInvalid: "Enter an amount greater than zero",
     payoutStatus: { PENDING: "awaiting confirmation", ACCEPTED: "received", REJECTED: "not received" },
     payoutBy: (name: string) => `sent by ${name}`,
-    backToList: "← Payroll",
+    backToList: "Payroll",
     notStaff: "This person doesn't work at the location",
   },
   myPay: {

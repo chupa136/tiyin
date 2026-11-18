@@ -1,8 +1,7 @@
 // Карточка отчёта (серверный компонент) — см. ReportDetail.
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReportBadges } from "@/components/reports";
-import { Card, PageTitle } from "@/components/ui";
+import { BackLink, Card, PageTitle } from "@/components/ui";
 import { currencyName } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { dbDateToDay, formatDateTime } from "@/lib/dates";
@@ -64,7 +63,7 @@ export async function ReportDetail({ id, actor, backHref }: { id: string; actor:
 
   return (
     <>
-      <PageTitle aside={<Link href={(backHref ?? ((d) => `/reports?day=${d}`))(access.businessDay)} className="text-accent">{t.common.back}</Link>}>
+      <PageTitle aside={<BackLink href={(backHref ?? ((d) => `/reports?day=${d}`))(access.businessDay)}>{t.common.back}</BackLink>}>
         {t.report.editTitle}
       </PageTitle>
 

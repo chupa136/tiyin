@@ -409,7 +409,7 @@ export const ky: Dictionary = {
     payInvalid: "Нөлдөн чоң сумма жазыңыз",
     payoutStatus: { PENDING: "ырастоону күтүүдө", ACCEPTED: "алынды", REJECTED: "алган жок" },
     payoutBy: (name: string) => `${name} жөнөттү`,
-    backToList: "← Айлык",
+    backToList: "Айлык",
     notStaff: "Бул киши филиалда иштебейт",
   },
   myPay: {

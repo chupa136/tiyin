@@ -1,11 +1,10 @@
 // Страница человека в «Зарплате» (только владелец): начислено и из чего, остаток, выплаты, его отчёты.
-import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { PayoutButton } from "@/components/payout-form";
 import { BalanceCard, Breakdown, isAllTime, PayoutList, PayPeriodBar, payPeriod, rateSummary } from "@/components/payroll";
 import { ReportList } from "@/components/reports";
-import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
+import { BackLink, Badge, Card, PageTitle, Skeleton } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { getContext } from "@/lib/context";
 import { todayInBishkek } from "@/lib/dates";
@@ -51,9 +50,7 @@ async function PersonPay({
   if (!person) {
     return (
       <>
-        <Link href={back} className="text-sm font-medium text-accent">
-          {t.payroll.backToList}
-        </Link>
+        <BackLink href={back}>{t.payroll.backToList}</BackLink>
         <Card className="text-center text-muted">{t.payroll.notStaff}</Card>
       </>
     );
@@ -63,9 +60,7 @@ async function PersonPay({
 
   return (
     <>
-      <Link href={back} className="text-sm font-medium text-accent">
-        {t.payroll.backToList}
-      </Link>
+      <BackLink href={back}>{t.payroll.backToList}</BackLink>
       <PageTitle aside={!person.active ? <Badge>{t.team.inactive}</Badge> : undefined}>{person.name}</PageTitle>
       <p className="-mt-3 text-sm text-muted">
         {roleLabel(t, person.role, person.title)} · {t.payroll.rate}: {rateSummary(t, person.rateNow)}

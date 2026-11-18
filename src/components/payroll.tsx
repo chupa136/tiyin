@@ -193,14 +193,16 @@ export async function LeftRows({ left, label, size = "lg" }: { left: Record<stri
 }
 
 /** Остаток (за всё время) крупно + заработано за всё время, выплачено, ждёт подтверждения. Переплата — словами. */
-export async function BalanceCard({ balance, title }: { balance: Balance; title?: string }) {
+// calm — для самого сотрудника: «Осталось получить» без красного и чуть мельче (это не долг сотрудника, не тревога).
+export async function BalanceCard({ balance, title, calm }: { balance: Balance; title?: string; calm?: boolean }) {
   const t = await getT();
   const { owed, over } = splitLeft(balance.left);
   const onlyOver = hasMoney(over) && !hasMoney(owed);
+  const tone = onlyOver ? "text-warning" : hasMoney(owed) && !calm ? "text-danger" : "";
   return (
     <Card className="flex flex-col gap-1">
       <div className="text-sm font-medium text-muted">{onlyOver ? t.payroll.overpaidLabel : (title ?? t.payroll.leftAll)}</div>
-      <div className={`tabular text-3xl font-bold tracking-tight ${onlyOver ? "text-warning" : hasMoney(owed) ? "text-danger" : ""}`}>
+      <div className={`tabular tracking-tight ${calm ? "text-2xl font-semibold" : "text-3xl font-bold"} ${tone}`}>
         {money(t, onlyOver ? over : owed)}
       </div>
       {onlyOver && <div className="text-sm text-warning">{t.payroll.overpaidHint}</div>}

@@ -1,4 +1,5 @@
 // Базовые UI-элементы. Крупные зоны нажатия (≥ 44px) — приложение для телефона.
+import Link from "next/link";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
@@ -79,6 +80,19 @@ export function Skeleton({ lines = 3 }: { lines?: number }) {
         <div key={i} className="h-16 animate-pulse rounded-3xl bg-surface-2" />
       ))}
     </div>
+  );
+}
+
+/** «← Назад» — заметная кнопка-пилюля высотой 44px, а не мелкая ссылка (жалоба пользователя: легко промахнуться). */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex min-h-11 w-fit shrink-0 select-none items-center gap-1.5 rounded-full border border-border bg-surface px-4 text-base font-semibold text-accent shadow-card transition hover:bg-surface-2 active:scale-[0.97]"
+    >
+      <span aria-hidden="true">←</span>
+      {children}
+    </Link>
   );
 }
 

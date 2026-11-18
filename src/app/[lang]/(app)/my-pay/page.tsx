@@ -84,7 +84,7 @@ async function MyPay({ searchParams }: { searchParams: PageProps<"/[lang]/my-pay
     <>
       {orgChips}
       <p className="text-sm text-muted">{t.myPay.hint}</p>
-      <BalanceCard balance={me.balance} title={t.myPay.left} />
+      <BalanceCard balance={me.balance} title={t.myPay.left} calm />
       {overpaid && <p className="px-1 text-sm text-warning">{t.myPay.overpaid(money(t, over))}</p>}
       <PayPeriodBar period={period} today={today} path="/my-pay" all={all} params={keep} />
       <h2 className="px-1 text-lg font-semibold">{t.myPay.earnedPeriod}</h2>

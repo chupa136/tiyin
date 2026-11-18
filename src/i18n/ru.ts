@@ -412,7 +412,7 @@ export const ru = {
     payInvalid: "Введите сумму больше нуля",
     payoutStatus: { PENDING: "ждёт подтверждения", ACCEPTED: "получено", REJECTED: "не получал(а)" } as Record<string, string>,
     payoutBy: (name: string) => `отправил(а) ${name}`,
-    backToList: "← Зарплата",
+    backToList: "Зарплата",
     notStaff: "Этот человек не работает в точке",
   },
   myPay: {
