@@ -14,6 +14,10 @@ export async function POST(request: Request, { params }: RouteContext<"/api/repo
   const { id } = await params;
   if (!UUID_RE.test(id)) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
+  // Огромное тело не читаем в память (защита от «положить сервер»); главный лимит — в Caddy (request_body)
+  if (Number(request.headers.get("content-length") ?? 0) > PHOTO_MAX_BYTES + 64 * 1024) {
+    return NextResponse.json({ error: "too_large" }, { status: 413 });
+  }
   const form = await request.formData().catch(() => null);
   const file = form?.get("photo");
   if (!(file instanceof File)) return NextResponse.json({ error: "invalid" }, { status: 400 });

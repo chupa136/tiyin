@@ -12,7 +12,7 @@ services:
       POSTGRES_PASSWORD: barber_local_dev
       POSTGRES_DB: barber_kassa
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432" # только этот компьютер, не вся Wi-Fi сеть
     volumes:
       - barber-kassa-pgdata:/var/lib/postgresql/data
 

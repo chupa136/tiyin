@@ -52,7 +52,7 @@ async function manageableMember(targetUserId: string) {
 export async function createMemberAction(_prev: CreateMemberState, formData: FormData): Promise<CreateMemberState> {
   const t = await getT();
   const { actor, orgId } = await orgScope();
-  const name = String(formData.get("name") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim().slice(0, 100);
   const login = normalizeLogin(String(formData.get("login") ?? ""));
   const role = parseRole(formData.get("role"));
   const title = normalizeTitle(formData.get("title"));

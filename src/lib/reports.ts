@@ -29,6 +29,15 @@ export async function loadActor(userId: string, isAdmin: boolean): Promise<Actor
   return { userId, isAdmin, memberships };
 }
 
+/** Роль, которую человек имеет или имел в точке (ушедший управляющий остаётся управляющим для прав на его отчёты). */
+async function roleEverIn(userId: string, organizationId: string): Promise<Role | null> {
+  const m = await db.membership.findUnique({
+    where: { userId_organizationId: { userId, organizationId } },
+    select: { role: true },
+  });
+  return m?.role ?? null;
+}
+
 async function roleOf(userId: string, organizationId: string): Promise<Role | null> {
   const m = await db.membership.findFirst({
     where: { userId, organizationId, active: true },
@@ -133,7 +142,7 @@ async function loadForAccess(id: string) {
     businessDay: dbDateToDay(report.businessDate),
     deleted: report.deletedAt !== null,
   };
-  const masterRole = await roleOf(report.masterId, report.organizationId);
+  const masterRole = await roleEverIn(report.masterId, report.organizationId);
   return { report, access, masterRole };
 }
 

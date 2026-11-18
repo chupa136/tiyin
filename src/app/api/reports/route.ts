@@ -9,6 +9,10 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (user.mustChangePassword) return NextResponse.json({ error: "must_change_password" }, { status: 403 });
 
+  // Отчёт — несколько полей; больше 64 КБ не бывает (защита памяти; главный лимит — в Caddy)
+  if (Number(request.headers.get("content-length") ?? 0) > 64 * 1024) {
+    return NextResponse.json({ error: "too_large" }, { status: 413 });
+  }
   const body = await request.json().catch(() => null);
   const parsed = createReportSchema.safeParse(body);
   if (!parsed.success) {

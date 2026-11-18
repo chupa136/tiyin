@@ -8,8 +8,11 @@ export async function respondInvitationAction(invitationId: string, accept: bool
   const user = await requireUser();
   const inv = await db.invitation.findFirst({
     where: { id: invitationId, invitedUserId: user.id, status: "PENDING" },
+    include: { organization: { select: { archivedAt: true, business: { select: { blockedAt: true } } } } },
   });
   if (!inv) return;
+  // Точку закрыли или бизнес заблокирован после приглашения — войти в неё нельзя (отказаться можно)
+  if (accept && (inv.organization.archivedAt || inv.organization.business.blockedAt)) return;
 
   await db.$transaction(async (tx) => {
     await tx.invitation.update({

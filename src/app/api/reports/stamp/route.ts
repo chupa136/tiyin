@@ -3,7 +3,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { reportsStamp } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { canViewOrg } from "@/lib/permissions";
+import { loadActor } from "@/lib/reports";
 
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
@@ -12,11 +13,8 @@ export async function GET(req: NextRequest) {
   if (!org) {
     if (!user.isAdmin) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   } else if (!user.isAdmin) {
-    const m = await db.membership.findUnique({
-      where: { userId_organizationId: { userId: user.id, organizationId: org } },
-      select: { active: true },
-    });
-    if (!m?.active) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    if (user.mustChangePassword) return NextResponse.json({ error: "must_change_password" }, { status: 403 });
+    if (!canViewOrg(await loadActor(user.id, user.isAdmin), org)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   return NextResponse.json({ stamp: await reportsStamp(org ?? undefined) }, { headers: { "Cache-Control": "no-store" } });
 }

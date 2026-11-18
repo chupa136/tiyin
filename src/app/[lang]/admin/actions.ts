@@ -98,6 +98,7 @@ export async function adminResetPasswordAction(_prev: AdminState, fd: FormData):
 
 export async function resetPasswordByIdAction(userId: string, tempPassword = ""): Promise<AdminState> {
   const t = await getT();
+  if (!(await adminOrNull())) return forbidden();
   const u = await db.user.findUnique({ where: { id: userId }, select: { login: true } });
   return u ? resetPassword(u.login, tempPassword) : { error: t.team.userNotFound };
 }
@@ -106,9 +107,10 @@ async function resetPassword(login: string, tempPassword: string): Promise<Admin
   const t = await getT();
   const admin = await adminOrNull();
   if (!admin) return forbidden();
-  const target = await db.user.findUnique({ where: { login }, select: { id: true, name: true } });
+  const target = await db.user.findUnique({ where: { login }, select: { id: true, name: true, isAdmin: true } });
   if (!target) return { error: t.team.userNotFound };
   if (target.id === admin.id) return { error: t.admin.resetSelf };
+  if (target.isAdmin) return { error: t.admin.adminProtected };
 
   const password = chosenPassword(tempPassword);
   if (!password) return { error: t.password.tooShort(PASSWORD_MIN_LENGTH) };

@@ -11,6 +11,13 @@ export function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const isLogin = pathname === "/login";
 
+  // Битая %-кодировка (/%E0%A4%A) роняет разбор адреса в Next → 500. Отвечаем 400 сразу.
+  try {
+    decodeURIComponent(pathname);
+  } catch {
+    return new NextResponse("Bad Request", { status: 400 });
+  }
+
   if (!token && !isLogin) {
     return NextResponse.redirect(new URL("/login", request.url));
   }

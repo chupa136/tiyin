@@ -34,17 +34,29 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   if (user.lockedUntil && user.lockedUntil.getTime() > now) {
     return fail(t.login.locked(Math.ceil((user.lockedUntil.getTime() - now) / 60_000)));
   }
+  // Блокировка кончилась — счётчик с нуля (сбрасывает только один из параллельных запросов)
+  if (user.lockedUntil) {
+    await db.user.updateMany({ where: { id: user.id, lockedUntil: user.lockedUntil }, data: { failedLogins: 0, lockedUntil: null } });
+  }
+  const lockNow = async () => {
+    await db.user.updateMany({
+      where: { id: user.id, lockedUntil: null },
+      data: { lockedUntil: new Date(now + LOGIN_LOCK_MINUTES * 60_000) },
+    });
+    return fail(t.login.locked(LOGIN_LOCK_MINUTES));
+  };
+
+  // Попытка засчитывается атомарно и ДО проверки пароля: пачка параллельных запросов
+  // не проверит больше LOGIN_MAX_FAILS паролей (раньше все читали 0 и писали 1).
+  const { failedLogins: attempt } = await db.user.update({
+    where: { id: user.id },
+    data: { failedLogins: { increment: 1 } },
+    select: { failedLogins: true },
+  });
+  if (attempt > LOGIN_MAX_FAILS) return lockNow();
 
   if (!(await verifyPassword(password, user.passwordHash))) {
-    const fails = user.failedLogins + 1;
-    const lock = fails >= LOGIN_MAX_FAILS;
-    await db.user.update({
-      where: { id: user.id },
-      data: lock
-        ? { failedLogins: 0, lockedUntil: new Date(now + LOGIN_LOCK_MINUTES * 60_000) }
-        : { failedLogins: fails },
-    });
-    return fail(lock ? t.login.locked(LOGIN_LOCK_MINUTES) : t.login.invalid);
+    return attempt >= LOGIN_MAX_FAILS ? lockNow() : fail(t.login.invalid);
   }
 
   // Только после верного пароля — иначе по сообщению можно было бы проверять, есть ли логин

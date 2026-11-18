@@ -536,7 +536,7 @@ export const en: Dictionary = {
     openOrg: "Open",
     back: "← Admin",
     selfAction: "This action can't be applied to yourself.",
-    adminProtected: "An administrator can't be blocked or deleted here.",
+    adminProtected: "An administrator can't be blocked, deleted or have their password reset here.",
     ownerProtected: "The owner can't be removed from their location or have their role changed.",
     hasReports: "There are reports — can't delete, only block (history and money are kept).",
     userHasData: "The user has reports or history — can't delete, only block.",
