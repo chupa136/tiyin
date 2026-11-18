@@ -170,3 +170,35 @@ export function formatPercent(bp: number): string {
   const frac = bp % 100;
   return frac ? `${whole},${String(frac).padStart(2, "0").replace(/0$/, "")}` : String(whole);
 }
+
+export type PayoutStatus = "PENDING" | "ACCEPTED" | "REJECTED";
+export type PayoutLite = { amount: number; currency: string; status: PayoutStatus };
+
+export type Balance = {
+  /** Начислено за всё время */
+  accrued: Record<string, number>;
+  /** Подтверждено сотрудником */
+  paid: Record<string, number>;
+  /** Отправлено, сотрудник ещё не ответил */
+  pending: Record<string, number>;
+  /** Начислено − (подтверждённые + ждущие ответа). Отклонённые не вычитаются. */
+  left: Record<string, number>;
+};
+
+/** Остаток по валютам. Ждущие ответа уже вычитаются — владелец сразу видит, сколько ещё должен. */
+export function computeBalance(accrued: Record<string, number>, payouts: PayoutLite[]): Balance {
+  const paid: Record<string, number> = {};
+  const pending: Record<string, number> = {};
+  const left: Record<string, number> = { ...accrued };
+  for (const p of payouts) {
+    if (p.status === "REJECTED") continue;
+    add(p.status === "ACCEPTED" ? paid : pending, p.currency, p.amount);
+    add(left, p.currency, -p.amount);
+  }
+  return { accrued: { ...accrued }, paid, pending, left };
+}
+
+/** Видит ли сотрудник свои деньги: своё решение владельца, иначе общее для точки. */
+export function seesBalance(orgDefault: boolean, personal: boolean | null): boolean {
+  return personal ?? orgDefault;
+}

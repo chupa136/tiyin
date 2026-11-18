@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/icons";
 import { Button, Input } from "@/components/ui";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import { addDays, type DayString } from "@/lib/dates";
 import { MAX_PERIOD_DAYS, PERIOD_PRESETS, matchPreset, periodQuery, presetPeriod, type Period } from "@/lib/period";
 
@@ -26,6 +26,7 @@ export function PeriodPicker({
   path: string;
   params?: Record<string, string>;
 }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState(period.from);

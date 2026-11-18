@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Dropdown } from "@/components/dropdown";
 import { Input } from "@/components/ui";
 import { COMMON_CURRENCIES } from "@/config/app";
-import { currencyLabel, t } from "@/i18n";
+import { currencyLabel } from "@/i18n";
+import { useT } from "@/i18n/client";
 
 const OTHER = "__other";
 
@@ -24,6 +25,7 @@ export function CurrencyPicker({
   extra?: string[];
   name?: string;
 }) {
+  const t = useT();
   const options = [...new Set([...COMMON_CURRENCIES, ...extra])];
   const [custom, setCustom] = useState(!options.includes(value));
 
@@ -41,7 +43,7 @@ export function CurrencyPicker({
             onChange(v);
           }
         }}
-        options={[...options.map((c) => ({ value: c, label: currencyLabel(c) })), { value: OTHER, label: t.currency.other }]}
+        options={[...options.map((c) => ({ value: c, label: currencyLabel(t, c) })), { value: OTHER, label: t.currency.other }]}
       />
       {custom && (
         <Input

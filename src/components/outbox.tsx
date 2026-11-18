@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useOffline } from "next/offline";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Badge } from "@/components/ui";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import { formatDateTime, formatTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import {
@@ -32,6 +32,7 @@ const RETRY_MS = 10_000;
  * что отправлять. Фоновой синхронизации на iPhone нет.
  */
 export function OutboxSync({ userId }: { userId: string }) {
+  const t = useT();
   const router = useRouter();
   const offline = useOffline();
   const items = useOutbox(userId);
@@ -115,6 +116,7 @@ export function OutboxSync({ userId }: { userId: string }) {
 
 /** «Ещё не отправлены» — сверху списка своих отчётов. */
 export function PendingReports({ userId, showMaster = false }: { userId: string; showMaster?: boolean }) {
+  const t = useT();
   const items = useOutbox(userId);
   if (items.length === 0) return null;
 
@@ -147,6 +149,7 @@ function BlobImage({ blob, alt }: { blob: Blob; alt: string }) {
 
 /** Неотправленный отчёт: нажатие раскрывает подробности и фото — смотреть можно, не дожидаясь сети. */
 function PendingItem({ item: i, showMaster }: { item: OutboxItem; showMaster: boolean }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const created = new Date(i.payload.deviceCreatedAt);
   return (
@@ -159,7 +162,7 @@ function PendingItem({ item: i, showMaster }: { item: OutboxItem; showMaster: bo
       >
         <div className="flex w-full items-baseline justify-between gap-3">
           <span className="text-sm text-muted">
-            {formatTime(created)} · {t.paymentTypes[i.payload.paymentType] ?? i.payload.paymentType} · {i.orgName}
+            {formatTime(created, t.lang)} · {t.paymentTypes[i.payload.paymentType] ?? i.payload.paymentType} · {i.orgName}
             {showMaster && <> · <span className="text-foreground">{i.masterName}</span></>}
           </span>
           <span className="tabular text-lg font-semibold">{formatMoney(i.payload.amount, i.payload.currency)}</span>
@@ -176,7 +179,7 @@ function PendingItem({ item: i, showMaster }: { item: OutboxItem; showMaster: bo
         <div className="flex flex-col gap-2 border-t border-border pt-2 text-sm">
           <div className="flex justify-between gap-3">
             <span className="text-muted">{t.outbox.createdAt}</span>
-            <span>{formatDateTime(created)}</span>
+            <span>{formatDateTime(created, t.lang)}</span>
           </div>
           <div className="flex justify-between gap-3">
             <span className="text-muted">{t.outbox.master}</span>

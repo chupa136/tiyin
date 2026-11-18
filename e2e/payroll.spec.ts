@@ -8,7 +8,7 @@ test("владелец ставит ставку всем, потом свою �
   await page.getByRole("link", { name: "Ещё" }).click();
   await page.getByRole("link", { name: "Зарплата" }).click();
   await expect(page.getByRole("heading", { name: "Зарплата" })).toBeVisible();
-  await expect(page.getByText(/Видите только вы/)).toBeVisible();
+  await expect(page.getByText(/Ставки видите только вы/)).toBeVisible();
 
   // Ставка «для всех»: 40 % + 500 сом за смену
   // Карточка «для всех» — первая в разделе «Ставки», своих ставок пока нет
@@ -20,7 +20,7 @@ test("владелец ставит ставку всем, потом свою �
   await dialog.getByRole("button", { name: "Сохранить ставку" }).click();
   await expect(dialog.getByText("Ставка сохранена")).toBeVisible();
   await dialog.getByRole("button", { name: "Назад" }).click();
-  await expect(page.getByText(/40 % от своих \+ 500\s*сом за смену/).first()).toBeVisible();
+  await expect(page.getByText(/40 % от своих клиентов \+ 500\s*сом за смену/).first()).toBeVisible();
 
   // Начислено у каждого — не ноль (в сиде есть оплаты за этот месяц)
   await expect(page.getByText("Начислено").first()).toBeVisible();
@@ -33,7 +33,7 @@ test("владелец ставит ставку всем, потом свою �
   await expect(dialog.getByText("Ставка сохранена")).toBeVisible();
   await dialog.getByRole("button", { name: "Назад" }).click();
   await expect(page.getByText("своя ставка").first()).toBeVisible();
-  await expect(page.getByText(/50 % от своих/).first()).toBeVisible();
+  await expect(page.getByText(/50 % от своих клиентов/).first()).toBeVisible();
 
   // История изменений ставок
   await page.getByText("История изменений ставок").click();

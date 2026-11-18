@@ -2,43 +2,42 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { Badge, Card } from "@/components/ui";
-import { t } from "@/i18n";
+import type { Dictionary } from "@/i18n";
+import { getT } from "@/i18n/server";
 import { PeriodPicker } from "@/components/period-picker";
-import { addDays, dbDateToDay, formatDay, formatTime, todayInBishkek, type DayString } from "@/lib/dates";
+import { addDays, dbDateToDay, formatDay, formatMonth, formatTime, todayInBishkek, type DayString } from "@/lib/dates";
 import { matchPreset, type Period } from "@/lib/period";
 import { formatMoney, sortCurrencies } from "@/lib/money";
 import type { ReportListItem } from "@/lib/queries";
 import type { Totals } from "@/lib/report-rules";
 
-const monthFmt = new Intl.DateTimeFormat("ru-RU", { timeZone: "UTC", month: "long", year: "numeric" });
-
 /** Подпись строки разбивки: день («Вчера», «12 ноября») или месяц («ноябрь 2026 г.»). */
-export function bucketLabel(key: string): string {
-  if (key.length === 10) return dayLabel(key);
-  const s = monthFmt.format(new Date(`${key}-01T00:00:00Z`));
-  return s.charAt(0).toUpperCase() + s.slice(1);
+export function bucketLabel(t: Dictionary, key: string): string {
+  if (key.length === 10) return dayLabel(t, key);
+  return formatMonth(key, t.lang);
 }
 
-export function dayLabel(day: DayString): string {
+export function dayLabel(t: Dictionary, day: DayString): string {
   const today = todayInBishkek();
   if (day === today) return t.common.today;
   if (day === addDays(today, -1)) return t.common.yesterday;
-  return formatDay(day);
+  return formatDay(day, t.lang);
 }
 
 /** «Сегодня», «Последние 30 дней», «1 нояб. – 16 нояб.». */
-export function periodLabel(p: Period, today: DayString = todayInBishkek()): string {
-  if (p.from === p.to) return dayLabel(p.from);
+export function periodLabel(t: Dictionary, p: Period, today: DayString = todayInBishkek()): string {
+  if (p.from === p.to) return dayLabel(t, p.from);
   const n = matchPreset(p, today);
   if (n) return t.period.lastDaysLong(n);
-  return `${formatDay(p.from)} – ${formatDay(p.to)}`;
+  return `${formatDay(p.from, t.lang)} – ${formatDay(p.to, t.lang)}`;
 }
 
 /**
  * Полоса периода: в середине — выбор периода; для одного дня по бокам стрелки ← →.
  * `params` — остальные параметры адреса (фильтры), сохраняются при смене периода.
  */
-export function PeriodBar({ period, path, params = {} }: { period: Period; path: string; params?: Record<string, string> }) {
+export async function PeriodBar({ period, path, params = {} }: { period: Period; path: string; params?: Record<string, string> }) {
+  const t = await getT();
   const today = todayInBishkek();
   const single = period.from === period.to;
   const href = (d: DayString) => `${path}?${new URLSearchParams({ ...params, day: d })}`;
@@ -54,7 +53,7 @@ export function PeriodBar({ period, path, params = {} }: { period: Period; path:
       )}
       <PeriodPicker
         key={`${period.from}_${period.to}`}
-        label={periodLabel(period, today)}
+        label={periodLabel(t, period, today)}
         period={period}
         today={today}
         path={path}
@@ -74,14 +73,15 @@ export function PeriodBar({ period, path, params = {} }: { period: Period; path:
   );
 }
 
-function byTypeLine(byType: Record<string, number>, currency: string): string {
+function byTypeLine(t: Dictionary, byType: Record<string, number>, currency: string): string {
   return Object.entries(byType)
     .map(([type, sum]) => `${t.paymentTypes[type] ?? type} ${formatMoney(sum, currency)}`)
     .join(" · ");
 }
 
 /** Крупный итог дня на цветной карточке: сумма по каждой валюте и разбивка QR/нал. */
-export function HeroTotals({ title, totals }: { title: string; totals: Totals }) {
+export async function HeroTotals({ title, totals }: { title: string; totals: Totals }) {
+  const t = await getT();
   const present = sortCurrencies(Object.keys(totals.currencies));
   return (
     <section className="rounded-3xl bg-gradient-to-br from-accent to-accent-strong p-5 text-accent-foreground shadow-card">
@@ -98,7 +98,7 @@ export function HeroTotals({ title, totals }: { title: string; totals: Totals })
             return (
               <div key={c} className="tabular">
                 <div className={`font-bold tracking-tight ${i === 0 ? "text-4xl" : "text-2xl"}`}>{formatMoney(m.total, c)}</div>
-                <div className="mt-0.5 text-sm opacity-80">{byTypeLine(m.byType, c)}</div>
+                <div className="mt-0.5 text-sm opacity-80">{byTypeLine(t, m.byType, c)}</div>
               </div>
             );
           })}
@@ -109,7 +109,8 @@ export function HeroTotals({ title, totals }: { title: string; totals: Totals })
 }
 
 /** Строки «QR 1 300 · Нал. 300 · Всего 1 600 сом» по каждой валюте. */
-export function TotalsLines({ totals, compact = false }: { totals: Totals; compact?: boolean }) {
+export async function TotalsLines({ totals, compact = false }: { totals: Totals; compact?: boolean }) {
+  const t = await getT();
   const present = sortCurrencies(Object.keys(totals.currencies));
   if (present.length === 0) return <span className="text-sm text-muted">{formatMoney(0, "KGS")}</span>;
 
@@ -120,7 +121,7 @@ export function TotalsLines({ totals, compact = false }: { totals: Totals; compa
         return (
           <div key={c} className="tabular flex flex-wrap items-baseline justify-between gap-x-3">
             {!compact && (
-              <span className="text-sm text-muted">{byTypeLine(m.byType, c)}</span>
+              <span className="text-sm text-muted">{byTypeLine(t, m.byType, c)}</span>
             )}
             <span className="font-semibold">{formatMoney(m.total, c)}</span>
           </div>
@@ -130,7 +131,8 @@ export function TotalsLines({ totals, compact = false }: { totals: Totals; compa
   );
 }
 
-export function ReportBadges({ r }: { r: ReportListItem }) {
+export async function ReportBadges({ r }: { r: ReportListItem }) {
+  const t = await getT();
   return (
     <span className="flex flex-wrap gap-1">
       {r.photoPath && !r.photoDeletedAt && <Badge>📷 {t.photo.badge}</Badge>}
@@ -143,7 +145,8 @@ export function ReportBadges({ r }: { r: ReportListItem }) {
   );
 }
 
-export function ReportRow({ r, showMaster = false, showOrg = false }: { r: ReportListItem; showMaster?: boolean; showOrg?: boolean }) {
+export async function ReportRow({ r, showMaster = false, showOrg = false }: { r: ReportListItem; showMaster?: boolean; showOrg?: boolean }) {
+  const t = await getT();
   return (
     <li>
       <Link
@@ -154,7 +157,7 @@ export function ReportRow({ r, showMaster = false, showOrg = false }: { r: Repor
       >
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-sm text-muted">
-            {formatTime(r.deviceCreatedAt)} · {t.paymentTypes[r.paymentTypeCode] ?? r.paymentTypeCode}
+            {formatTime(r.deviceCreatedAt, t.lang)} · {t.paymentTypes[r.paymentTypeCode] ?? r.paymentTypeCode}
             {showMaster && <> · <span className="text-foreground">{r.master.name}</span></>}
             {showOrg && <> · {r.organization.name}</>}
           </span>
@@ -173,7 +176,7 @@ export function ReportRow({ r, showMaster = false, showOrg = false }: { r: Repor
  * Отчёты, сгруппированные по дням (новые сверху); у дня — заголовок с итогом из БД.
  * `moreHref` — ссылка «Показать ещё», если загружены не все.
  */
-export function ReportList({
+export async function ReportList({
   reports,
   dayTotals,
   showMaster = false,
@@ -186,6 +189,7 @@ export function ReportList({
   showOrg?: boolean;
   moreHref?: string;
 }) {
+  const t = await getT();
   if (reports.length === 0) return <Card className="text-center text-muted">{t.report.noReports}</Card>;
 
   const days = new Map<DayString, ReportListItem[]>();
@@ -203,7 +207,7 @@ export function ReportList({
           <section key={day} className="cv-auto flex flex-col gap-2">
             {showHeaders && (
               <h2 className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-[5] -mx-1 flex items-baseline justify-between gap-3 rounded-xl bg-background px-1 py-1">
-                <span className="font-semibold">{dayLabel(day)}</span>
+                <span className="font-semibold">{dayLabel(t, day)}</span>
                 {totals && (
                   <span className="tabular text-sm text-muted">
                     {sortCurrencies(Object.keys(totals.currencies))

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extendSubscription, subscriptionStatus } from "./subscription";
+import { extendSubscription, subscriptionStatus, subscriptionTone } from "./subscription";
 
 describe("subscriptionStatus", () => {
   it("не ведётся", () => {
@@ -30,5 +30,18 @@ describe("extendSubscription", () => {
   });
   it("конец месяца", () => {
     expect(extendSubscription(null, "2027-01-31", { months: 1 })).toBe("2027-02-27");
+  });
+});
+
+describe("subscriptionTone", () => {
+  const tone = (until: string) => subscriptionTone(subscriptionStatus(until, "2026-11-18"));
+  it("жёлтая за 7..4 дня, красная за 3 дня и после срока", () => {
+    expect(tone("2026-12-01")).toBeNull(); // 14 дней
+    expect(tone("2026-11-24")).toBe("warning"); // 7 дней
+    expect(tone("2026-11-21")).toBe("warning"); // 4 дня
+    expect(tone("2026-11-20")).toBe("danger"); // 3 дня
+    expect(tone("2026-11-18")).toBe("danger"); // последний день
+    expect(tone("2026-11-10")).toBe("danger"); // просрочено
+    expect(subscriptionTone(subscriptionStatus(null, "2026-11-18"))).toBeNull();
   });
 });

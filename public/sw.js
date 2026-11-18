@@ -7,13 +7,16 @@
 const STATIC_CACHE = "bk-static-v1";
 const PAGES_CACHE = "bk-pages-v1"; // то же имя в src/lib/outbox.ts
 
+// Язык в Service Worker неизвестен (cookie ему не видна) — короткий текст сразу на трёх языках.
 const OFFLINE_HTML = `<!doctype html><html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Нет интернета</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Нет интернета · Интернет жок · No internet</title>
 <style>body{font-family:system-ui,sans-serif;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#f2f2f7;color:#18181b}
 @media (prefers-color-scheme:dark){body{background:#0b0b0e;color:#f4f4f5}}
-main{max-width:360px;text-align:center}a{display:inline-block;margin-top:16px;padding:12px 20px;border-radius:16px;background:#0f766e;color:#fff;text-decoration:none;font-weight:600}</style>
+main{max-width:360px;text-align:center}p{margin:6px 0}a{display:inline-block;margin-top:16px;padding:12px 20px;border-radius:16px;background:#0f766e;color:#fff;text-decoration:none;font-weight:600}</style>
 </head><body><main><h1>Нет интернета</h1><p>Эта страница ещё не открывалась на телефоне. Форма нового отчёта работает и без сети.</p>
-<a href="/report/new">Новый отчёт</a></main></body></html>`;
+<p lang="ky">Интернет жок. Бул бет телефондо азырынча ачыла элек. Жаңы отчёттун формасы интернетсиз да иштейт.</p>
+<p lang="en">No internet. This page has not been opened on this phone yet. The new report form works offline.</p>
+<a href="/report/new">Новый отчёт · Жаңы отчёт · New report</a></main></body></html>`;
 
 self.addEventListener("install", () => self.skipWaiting());
 

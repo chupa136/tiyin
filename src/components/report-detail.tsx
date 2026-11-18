@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReportBadges } from "@/components/reports";
 import { Card, PageTitle } from "@/components/ui";
-import { currencyName, t } from "@/i18n";
+import { currencyName } from "@/i18n";
+import { getT } from "@/i18n/server";
 import { dbDateToDay, formatDateTime } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { amountToInput, formatMoney } from "@/lib/money";
@@ -17,7 +18,7 @@ import {
   EditReportForm,
   PhotoUpload,
   RestoreButton,
-} from "@/app/(app)/reports/[id]/report-actions";
+} from "@/app/[lang]/(app)/reports/[id]/report-actions";
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -26,6 +27,7 @@ const UUID_RE = /^[0-9a-f-]{36}$/i;
  * Общая для приложения и админки; права — по actor (админ видит и правит всё).
  */
 export async function ReportDetail({ id, actor, backHref }: { id: string; actor: Actor; backHref?: (day: string) => string }) {
+  const t = await getT();
   if (!UUID_RE.test(id)) notFound();
 
   const report = await db.report.findUnique({
@@ -79,9 +81,9 @@ export async function ReportDetail({ id, actor, backHref }: { id: string; actor:
           <dt>{t.report.organization}</dt>
           <dd>{report.organization.name}</dd>
           <dt>{t.report.createdAt}</dt>
-          <dd>{formatDateTime(report.deviceCreatedAt)}</dd>
+          <dd>{formatDateTime(report.deviceCreatedAt, t.lang)}</dd>
           <dt>{t.report.receivedAt}</dt>
-          <dd>{formatDateTime(report.serverReceivedAt)}</dd>
+          <dd>{formatDateTime(report.serverReceivedAt, t.lang)}</dd>
         </dl>
       </Card>
 
@@ -133,14 +135,15 @@ type Revision = {
 };
 
 /** История: для каждой правки — что было и что стало (изменённые поля). */
-function History({ revisions, current }: { revisions: Revision[]; current: ReportSnapshot }) {
+async function History({ revisions, current }: { revisions: Revision[]; current: ReportSnapshot }) {
+  const t = await getT();
   const states = [...revisions.map((r) => r.snapshot), current];
   const fmt = (s: ReportSnapshot, field: keyof ReportSnapshot): string => {
     switch (field) {
       case "amount":
         return formatMoney(s.amount, s.currency);
       case "currency":
-        return currencyName(s.currency);
+        return currencyName(t, s.currency);
       case "paymentTypeCode":
         return t.paymentTypes[s.paymentTypeCode] ?? s.paymentTypeCode;
       case "comment":
@@ -162,7 +165,7 @@ function History({ revisions, current }: { revisions: Revision[]; current: Repor
             return (
               <li key={r.id} className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm">
                 <div className="text-muted">
-                  {formatDateTime(r.changedAt)} · {r.changedBy.name}:{" "}
+                  {formatDateTime(r.changedAt, t.lang)} · {r.changedBy.name}:{" "}
                   <span className="font-medium text-foreground">{t.report.revisionAction[r.action]}</span>
                 </div>
                 {fields.length > 0 && (

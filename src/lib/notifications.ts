@@ -3,18 +3,36 @@ import type { Role } from "@prisma/client";
 import { cache } from "react";
 import { db } from "@/lib/db";
 
-/** Непрочитанные: сколько и последнее — для колокольчика и зелёной полосы. Один раз за рендер. */
-export const unreadState = cache(async (userId: string) => {
-  const [count, latest] = await Promise.all([
+export type PendingPayout = { id: string; amount: number; currency: string; from: string };
+
+/**
+ * Непрочитанные (сколько и последнее) + выплаты, ждущие ответа, — для колокольчика и зелёных полос.
+ * Тот же ответ отдаёт /api/notifications/unread для опроса с телефона.
+ */
+export async function loadUnread(userId: string) {
+  const [count, latest, payouts] = await Promise.all([
     db.notificationRecipient.count({ where: { userId, readAt: null } }),
     db.notificationRecipient.findFirst({
       where: { userId, readAt: null },
       orderBy: { notification: { createdAt: "desc" } },
       select: { notification: { select: { id: true, title: true } } },
     }),
+    db.payout.findMany({
+      where: { userId, status: "PENDING" },
+      orderBy: { createdAt: "asc" },
+      take: 5,
+      select: { id: true, amount: true, currency: true, createdBy: { select: { name: true } } },
+    }),
   ]);
-  return { count, latest: latest?.notification ?? null };
-});
+  return {
+    count,
+    latest: latest?.notification ?? null,
+    payouts: payouts.map((p): PendingPayout => ({ id: p.id, amount: p.amount, currency: p.currency, from: p.createdBy.name })),
+  };
+}
+
+/** Один раз за рендер (шапка и полосы). */
+export const unreadState = cache(loadUnread);
 
 export function listNotifications(userId: string) {
   return db.notificationRecipient.findMany({

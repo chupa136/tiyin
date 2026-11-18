@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { LazyDialog } from "@/components/lazy-dialog";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 
 type Result = { error?: string; ok?: boolean };
 type Tone = "danger" | "neutral" | "accent";
@@ -33,6 +33,7 @@ export function ConfirmAction({
   tone?: Tone;
   small?: boolean;
 }) {
+  const t = useT();
   const [isOpen, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string>();
@@ -112,6 +113,7 @@ export function ConfirmAction({
 
 /** Переименование: окно с полем ввода. */
 export function RenameAction({ current, run }: { current: string; run: (name: string) => Promise<Result> }) {
+  const t = useT();
   const [isOpen, setOpen] = useState(false);
   const [value, setValue] = useState(current);
   const [error, setError] = useState<string>();

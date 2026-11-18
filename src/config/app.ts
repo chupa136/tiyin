@@ -24,6 +24,8 @@ export const LATE_THRESHOLD_HOURS = 12;
 export const FUTURE_TOLERANCE_MINUTES = 5;
 
 export const COMMENT_MAX_LENGTH = 500;
+/** Жалобы и предложения (TZ 12г) */
+export const FEEDBACK_MAX_LENGTH = 2000;
 /** Верхняя граница суммы в минимальных единицах (10 млн сом / $). */
 export const MAX_AMOUNT_MINOR = 1_000_000_000;
 

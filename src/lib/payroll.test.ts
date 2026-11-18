@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computePayroll, formatPercent, parsePercent, rateFor, type DayStat, type RateRow } from "./payroll";
+import { computeBalance, computePayroll, formatPercent, parsePercent, rateFor, seesBalance, type DayStat, type RateRow } from "./payroll";
 
 const rate = (p: Partial<RateRow> & Pick<RateRow, "id" | "effectiveFrom">): RateRow => ({
   userId: null,
@@ -135,5 +135,32 @@ describe("проценты", () => {
     expect(formatPercent(3000)).toBe("30");
     expect(formatPercent(3050)).toBe("30,5");
     expect(formatPercent(1225)).toBe("12,25");
+  });
+});
+
+describe("computeBalance", () => {
+  it("вычитает подтверждённые и ждущие ответа, отклонённые — нет", () => {
+    const b = computeBalance({ KGS: 1_000_000, USD: 5_000 }, [
+      { amount: 300_000, currency: "KGS", status: "ACCEPTED" },
+      { amount: 200_000, currency: "KGS", status: "PENDING" },
+      { amount: 400_000, currency: "KGS", status: "REJECTED" },
+      { amount: 5_000, currency: "USD", status: "ACCEPTED" },
+    ]);
+    expect(b.paid).toEqual({ KGS: 300_000, USD: 5_000 });
+    expect(b.pending).toEqual({ KGS: 200_000 });
+    expect(b.left).toEqual({ KGS: 500_000, USD: 0 });
+  });
+
+  it("выплата в валюте без начисления — остаток уходит в минус (переплата видна)", () => {
+    expect(computeBalance({}, [{ amount: 100, currency: "EUR", status: "ACCEPTED" }]).left).toEqual({ EUR: -100 });
+  });
+});
+
+describe("seesBalance", () => {
+  it("своё решение важнее общего", () => {
+    expect(seesBalance(true, null)).toBe(true);
+    expect(seesBalance(false, null)).toBe(false);
+    expect(seesBalance(true, false)).toBe(false);
+    expect(seesBalance(false, true)).toBe(true);
   });
 });

@@ -4,7 +4,7 @@ import type { Role } from "@prisma/client";
 import { useState, useTransition } from "react";
 import { Dropdown } from "@/components/dropdown";
 import { LazyDialog } from "@/components/lazy-dialog";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 
 type Result = { error?: string; ok?: boolean };
 
@@ -23,6 +23,7 @@ export function RoleChange({
   run: (role: Role) => Promise<Result>;
   className?: string;
 }) {
+  const t = useT();
   const [asked, setAsked] = useState<Role | null>(null);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();

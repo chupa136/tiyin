@@ -1,7 +1,7 @@
 // Экспорт отчётов точки в Excel (.xlsx) (TZ 9, У3). Только владелец/управляющий этой точки (и админ).
 // Настоящий .xlsx, а не CSV: на iPhone открывается таблицей, в Excel — ширины колонок, шапка, фильтр, суммы числами.
 import { NextResponse } from "next/server";
-import { t } from "@/i18n";
+import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { dbDateToDay, formatTime, todayInBishkek } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -13,9 +13,9 @@ import { loadActor } from "@/lib/reports";
 import { buildXlsx, type XlsxCell } from "@/lib/xlsx";
 
 const MAX_ROWS = 100_000;
-const YES = "да";
 
 export async function GET(request: Request) {
+  const t = await getT();
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (user.mustChangePassword) return NextResponse.json({ error: "must_change_password" }, { status: 403 });
@@ -76,32 +76,32 @@ export async function GET(request: Request) {
   const file = buildXlsx({
     name: org.name,
     columns: [
-      { header: "Дата", width: 11 },
-      { header: "Время", width: 7 },
-      { header: "Мастер", width: 16 },
-      { header: "Внёс", width: 14 },
-      { header: "Сумма", width: 12 },
-      { header: "Валюта", width: 8 },
-      { header: "Тип оплаты", width: 11 },
-      { header: "Комментарий", width: 32 },
-      { header: "Фото", width: 6 },
-      { header: "Отправлен позже", width: 9 },
-      { header: "Возможный дубль", width: 9 },
-      { header: "Изменён", width: 9 },
+      { header: t.exportXlsx.columns.date, width: 11 },
+      { header: t.exportXlsx.columns.time, width: 7 },
+      { header: t.exportXlsx.columns.master, width: 16 },
+      { header: t.exportXlsx.columns.enteredBy, width: 14 },
+      { header: t.exportXlsx.columns.amount, width: 12 },
+      { header: t.exportXlsx.columns.currency, width: 8 },
+      { header: t.exportXlsx.columns.paymentType, width: 11 },
+      { header: t.exportXlsx.columns.comment, width: 32 },
+      { header: t.exportXlsx.columns.photo, width: 6 },
+      { header: t.exportXlsx.columns.late, width: 9 },
+      { header: t.exportXlsx.columns.duplicate, width: 9 },
+      { header: t.exportXlsx.columns.edited, width: 9 },
     ],
     rows: rows.map((r) => [
       { date: dbDateToDay(r.businessDate) },
-      formatTime(r.deviceCreatedAt),
+      formatTime(r.deviceCreatedAt, t.lang),
       r.master.name,
       r.createdById === r.masterId ? "" : r.createdBy.name,
       { money: r.amount },
       r.currency,
       t.paymentTypes[r.paymentTypeCode] ?? r.paymentTypeCode,
       r.comment,
-      r.photoPath ? YES : "",
-      r.isLate ? YES : "",
-      r.duplicateOfId && !r.duplicateDismissed ? YES : "",
-      r.version > 1 ? YES : "",
+      r.photoPath ? t.exportXlsx.yes : "",
+      r.isLate ? t.exportXlsx.yes : "",
+      r.duplicateOfId && !r.duplicateDismissed ? t.exportXlsx.yes : "",
+      r.version > 1 ? t.exportXlsx.yes : "",
     ]),
     footer,
   });

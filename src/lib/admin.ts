@@ -39,7 +39,7 @@ function totalsByKey(groups: Group[]): Map<string, Totals> {
 
 export async function adminKpis(today: DayString) {
   const day = { businessDate: dayToDbDate(today) };
-  const [groups, masters, duplicates, late, orgs, blockedUsers, users, unpaid] = await Promise.all([
+  const [groups, masters, duplicates, late, orgs, blockedUsers, users, unpaid, newFeedback] = await Promise.all([
     db.report.groupBy({
       by: ["currency", "paymentTypeCode"],
       where: { ...day, deletedAt: null },
@@ -54,12 +54,13 @@ export async function adminKpis(today: DayString) {
     db.user.count(),
     // Подписка закончилась (срок ведётся и последний оплаченный день — до сегодня)
     db.business.count({ where: { paidUntil: { lt: dayToDbDate(today) } } }),
+    db.feedback.count({ where: { status: "NEW" } }),
   ]);
   const today_ =
     totalsByKey(
       groups.map((g) => ({ key: "all", amount: g._sum.amount ?? 0, currency: g.currency, paymentTypeCode: g.paymentTypeCode, count: g._count._all })),
     ).get("all") ?? EMPTY;
-  return { today: today_, activeMasters: masters.length, duplicates, late, orgs, blockedUsers, users, unpaid };
+  return { today: today_, activeMasters: masters.length, duplicates, late, orgs, blockedUsers, users, unpaid, newFeedback };
 }
 
 // ---------- Обзор: дерево владелец → барбершоп → точки → люди ----------

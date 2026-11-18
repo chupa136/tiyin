@@ -40,6 +40,8 @@ model User {
   lastOrganizationId String?
   /// Заблокирован админом: войти нельзя, все сессии сброшены. История остаётся.
   blockedAt          DateTime?
+  /// Язык интерфейса: ru / ky / en (TZ 12б). После входа на любом телефоне — тот же.
+  lang               String    @default("ru")
   createdAt          DateTime  @default(now())
 
   sessions            Session[]
@@ -57,6 +59,10 @@ model User {
   payRatesCreated     PayRate[]                @relation("PayRateCreatedBy")
   notificationsSent   Notification[]
   notifications       NotificationRecipient[]
+  payouts             Payout[]                 @relation("PayoutUser")
+  payoutsCreated      Payout[]                 @relation("PayoutCreatedBy")
+  feedback            Feedback[]               @relation("FeedbackAuthor")
+  feedbackReplied     Feedback[]               @relation("FeedbackRepliedBy")
 }
 
 model Session {
@@ -97,12 +103,16 @@ model Organization {
   largeAmountUsd     Int       @default(30000)
   createdAt          DateTime  @default(now())
   archivedAt         DateTime?
+  /// Сотрудники видят у себя «Мои деньги» (начислено, выплаты, остаток). Владелец может выключить всем.
+  staffSeesBalance   Boolean   @default(true)
 
   memberships   Membership[]
   invitations   Invitation[]
   reports       Report[]
   cashCounts    CashCount[]
   payRates      PayRate[]
+  payouts       Payout[]
+  feedback      Feedback[]
 }
 
 model Membership {
@@ -115,6 +125,8 @@ model Membership {
   active         Boolean      @default(true)
   createdAt      DateTime     @default(now())
   deactivatedAt  DateTime?
+  /// Видит ли человек свой остаток: null — как у всех в точке (Organization.staffSeesBalance)
+  seesBalance    Boolean?
 
   @@unique([userId, organizationId])
   @@index([organizationId])
@@ -307,4 +319,60 @@ model NotificationRecipient {
 
   @@unique([notificationId, userId])
   @@index([userId, readAt])
+}
+
+enum PayoutStatus {
+  /// Владелец отправил, сотрудник ещё не ответил (в остатке уже учитывается)
+  PENDING
+  ACCEPTED
+  /// Сотрудник ответил «не получал» — в остатке не учитывается
+  REJECTED
+}
+
+/// Выплата сотруднику (TZ 12в п. 3). Только владелец создаёт, сотрудник подтверждает. Ничего не удаляется.
+model Payout {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  userId         String
+  user           User         @relation("PayoutUser", fields: [userId], references: [id])
+  /// В минимальных единицах
+  amount         Int
+  currency       String
+  comment        String?
+  status         PayoutStatus @default(PENDING)
+  createdById    String
+  createdBy      User         @relation("PayoutCreatedBy", fields: [createdById], references: [id])
+  createdAt      DateTime     @default(now())
+  answeredAt     DateTime?
+
+  @@index([organizationId, userId])
+  @@index([userId, status])
+}
+
+enum FeedbackStatus {
+  NEW
+  ACCEPTED
+  DONE
+  REJECTED
+}
+
+/// Книга жалоб и предложений (TZ 12г). Пишут все, читает и отвечает только админ.
+model Feedback {
+  id             String         @id @default(cuid())
+  userId         String
+  user           User           @relation("FeedbackAuthor", fields: [userId], references: [id])
+  /// Точка, в которой человек был, когда писал (для контекста админу)
+  organizationId String?
+  organization   Organization?  @relation(fields: [organizationId], references: [id])
+  text           String
+  status         FeedbackStatus @default(NEW)
+  reply          String?
+  repliedAt      DateTime?
+  repliedById    String?
+  repliedBy      User?          @relation("FeedbackRepliedBy", fields: [repliedById], references: [id])
+  createdAt      DateTime       @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
 }

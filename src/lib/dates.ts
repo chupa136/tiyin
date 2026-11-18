@@ -1,3 +1,4 @@
+import { INTL_LOCALE, type Lang } from "@/i18n/langs";
 // Все расчёты «дня» — только здесь. День считается по Бишкеку (UTC+6). См. TZ 5.
 import { TIMEZONE, TIMEZONE_OFFSET_MINUTES } from "@/config/app";
 
@@ -38,29 +39,34 @@ export function addDays(day: DayString, n: number): DayString {
   return dbDateToDay(d);
 }
 
-const timeFmt = new Intl.DateTimeFormat("ru-RU", {
-  timeZone: TIMEZONE,
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-const dayMonthFmt = new Intl.DateTimeFormat("ru-RU", {
-  timeZone: "UTC",
-  day: "numeric",
-  month: "long",
-});
-
-/** «14:32» по Бишкеку. */
-export function formatTime(date: Date): string {
-  return timeFmt.format(date);
+const fmtCache = new Map<string, Intl.DateTimeFormat>();
+function fmt(lang: Lang, key: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const k = `${lang}|${key}`;
+  let f = fmtCache.get(k);
+  if (!f) {
+    f = new Intl.DateTimeFormat(INTL_LOCALE[lang], opts);
+    fmtCache.set(k, f);
+  }
+  return f;
 }
 
-/** «16 ноября» для дня YYYY-MM-DD. */
-export function formatDay(day: DayString): string {
-  return dayMonthFmt.format(dayToDbDate(day));
+/** «14:32» по Бишкеку. */
+export function formatTime(date: Date, lang: Lang = "ru"): string {
+  return fmt(lang, "time", { timeZone: TIMEZONE, hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
+}
+
+/** «16 ноября» / «16-ноябрь» / «16 November» для дня YYYY-MM-DD. */
+export function formatDay(day: DayString, lang: Lang = "ru"): string {
+  return fmt(lang, "day", { timeZone: "UTC", day: "numeric", month: "long" }).format(dayToDbDate(day));
 }
 
 /** «16 ноября, 14:32» по Бишкеку. */
-export function formatDateTime(date: Date): string {
-  return `${formatDay(businessDayOf(date))}, ${formatTime(date)}`;
+export function formatDateTime(date: Date, lang: Lang = "ru"): string {
+  return `${formatDay(businessDayOf(date), lang)}, ${formatTime(date, lang)}`;
+}
+
+/** «Ноябрь 2026 г.» для месяца YYYY-MM. */
+export function formatMonth(month: string, lang: Lang = "ru"): string {
+  const s = fmt(lang, "month", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${month}-01T00:00:00Z`));
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }

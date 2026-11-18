@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ErrorText } from "@/components/ui";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import { compressImage } from "@/lib/image";
 
 /**
@@ -13,13 +13,15 @@ export function PhotoPicker({
   value,
   onChange,
   highlight = false,
-  label = t.photo.title,
+  label,
 }: {
   value: Blob | null;
   onChange: (photo: Blob | null) => void;
   highlight?: boolean;
   label?: string;
 }) {
+  const t = useT();
+  label ??= t.photo.title;
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [processing, setProcessing] = useState(false);

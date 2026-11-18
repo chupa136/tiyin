@@ -1,9 +1,11 @@
 // Подписка барбершопа. paidUntil — последний оплаченный день (включительно).
-// Неоплата ничего не блокирует: только полоса сверху у владельца и управляющего.
+// Неоплата ничего не блокирует: только полоса сверху у владельца.
 import { addDays, type DayString } from "@/lib/dates";
 
 /** За сколько дней до конца начинать предупреждать. */
 export const SUBSCRIPTION_WARN_DAYS = 7;
+/** С какого остатка полоса становится красной. */
+export const SUBSCRIPTION_URGENT_DAYS = 3;
 
 export type SubscriptionStatus =
   | { kind: "none" } // срок не ведётся
@@ -21,6 +23,13 @@ export function subscriptionStatus(paidUntil: DayString | null, today: DayString
   const daysLeft = daysBetween(today, paidUntil) + 1;
   if (daysLeft <= 0) return { kind: "expired", until: paidUntil, daysOverdue: -daysLeft + 1 };
   return { kind: daysLeft <= SUBSCRIPTION_WARN_DAYS ? "soon" : "ok", until: paidUntil, daysLeft };
+}
+
+/** Цвет полосы: жёлтая за 7 дней, красная за ≤ 3 дня и после срока, null — полосы нет. */
+export function subscriptionTone(s: SubscriptionStatus): "warning" | "danger" | null {
+  if (s.kind === "expired") return "danger";
+  if (s.kind === "soon") return s.daysLeft <= SUBSCRIPTION_URGENT_DAYS ? "danger" : "warning";
+  return null;
 }
 
 function addMonths(day: DayString, n: number): DayString {
