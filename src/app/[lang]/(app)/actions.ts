@@ -55,6 +55,7 @@ export async function answerPayoutAction(payoutId: string, accept: boolean): Pro
         };
       },
       `/payroll/${user.id}`,
+      accept ? "payout_accepted" : "payout_rejected",
     );
   }
   refresh();

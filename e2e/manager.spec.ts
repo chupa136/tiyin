@@ -38,7 +38,7 @@ test("отчёт от имени мастера — с пометкой, кто 
   await page.getByRole("option", { name: "Эрлан" }).click();
   await page.getByLabel("Сумма").fill("777");
   await page.getByRole("radio", { name: "Наличные" }).click();
-  await page.getByRole("button", { name: "Сохранить отчёт" }).click();
+  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
   await expect(page.getByText(/Отчёт сохранён/)).toBeVisible();
 
   const r = await db.report.findFirstOrThrow({ where: { amount: 77700 }, include: { master: true, createdBy: true } });

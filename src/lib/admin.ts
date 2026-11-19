@@ -2,6 +2,7 @@
 import "server-only";
 import type { Prisma, Role } from "@prisma/client";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { requireUser, type CurrentUser } from "@/lib/auth";
 import { dayToDbDate, dbDateToDay, type DayString } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -21,6 +22,13 @@ export async function adminOrNull(): Promise<CurrentUser | null> {
   const user = await requireUser();
   return user.isAdmin ? user : null;
 }
+
+/** Счётчики в меню админки (TZ 12е Ж11): новые (необработанные) отзывы. */
+export type AdminCounts = { feedback: number };
+// cache: два меню (слева и сверху) в одном рендере — один запрос
+export const adminCounts = cache(async (): Promise<AdminCounts> => ({
+  feedback: await db.feedback.count({ where: { status: "NEW" } }),
+}));
 
 /** Запись в журнал действий админа. */
 export function logAdmin(adminId: string, action: string, targetType: string, targetId: string, summary: string) {

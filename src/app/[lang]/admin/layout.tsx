@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { APP_NAME } from "@/config/app";
 import { getT } from "@/i18n/server";
-import { requireAdmin } from "@/lib/admin";
+import { adminCounts, requireAdmin } from "@/lib/admin";
 import { LangSwitcher } from "@/components/lang-switcher";
 import { LogoutButton } from "../(app)/settings/logout-button";
 import { AdminNav, AdminNavFallback } from "./admin-nav";
@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[lang]/adm
           <div className="text-xs text-muted">{t.admin.title}</div>
         </div>
         <Suspense fallback={<AdminNavFallback vertical />}>
-          <AdminNav vertical />
+          <Nav vertical />
         </Suspense>
         <div className="mt-auto flex flex-col gap-2 text-sm">
           <LangSwitcher compact />
@@ -43,13 +43,19 @@ export default async function AdminLayout({ children }: LayoutProps<"/[lang]/adm
           </Link>
         </div>
         <Suspense fallback={<AdminNavFallback vertical={false} />}>
-          <AdminNav vertical={false} />
+          <Nav vertical={false} />
         </Suspense>
       </header>
 
       <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col gap-6 p-4 lg:p-8">{children}</main>
     </div>
   );
+}
+
+/** Меню с начальными цифрами (новые отзывы) — дальше они обновляются сами (TZ 12е Ж11). */
+async function Nav({ vertical }: { vertical: boolean }) {
+  await requireAdmin();
+  return <AdminNav vertical={vertical} initial={await adminCounts()} />;
 }
 
 async function WhoAmI() {

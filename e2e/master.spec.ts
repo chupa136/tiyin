@@ -28,7 +28,7 @@ test("быстрая кнопка → отчёт с фото: фото сжат�
   await (await chooser).setFiles({ name: "receipt.jpg", mimeType: "image/jpeg", buffer: photo });
   await expect(page.getByText(/\d+ КБ/)).toBeVisible();
 
-  await page.getByRole("button", { name: "Сохранить отчёт" }).click();
+  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
   await expect(page.getByText(/Отчёт сохранён: 300\s*сом/)).toBeVisible({ timeout: 20_000 });
 
   // В базе: отчёт с фото; файл фото ≤ 300 КБ

@@ -1,5 +1,5 @@
 // Непрочитанные уведомления и выплаты, ждущие ответа, — для колокольчика и зелёных полос.
-// Телефон спрашивает раз в 20 с и при возврате в приложение (src/lib/notify-store.ts).
+// Телефон спрашивает раз в 10 с и при возврате в приложение (src/lib/notify-store.ts).
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { loadUnread } from "@/lib/notifications";

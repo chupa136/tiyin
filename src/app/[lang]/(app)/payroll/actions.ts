@@ -5,7 +5,8 @@ import { getT } from "@/i18n/server";
 import { getContext } from "@/lib/context";
 import { dayToDbDate, isValidDay } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { parseAmountOrZero } from "@/lib/money";
+import { formatMoney, parseAmountOrZero } from "@/lib/money";
+import { notifyUser } from "@/lib/notifications";
 import { parsePercent } from "@/lib/payroll";
 import { deletePayout, editPayout, readPayoutForm } from "@/lib/payouts";
 
@@ -110,7 +111,23 @@ export async function createPayoutAction(targetUserId: string, _prev: PayoutStat
   if (!scope || !(await isStaff(scope.orgId, targetUserId))) return { error: t.common.forbidden };
   const input = await readPayoutForm(t, fd, scope.orgId, targetUserId);
   if ("error" in input) return input;
-  await db.payout.create({ data: { organizationId: scope.orgId, userId: targetUserId, ...input, createdById: scope.userId } });
+  const p = await db.payout.create({
+    data: { organizationId: scope.orgId, userId: targetUserId, ...input, createdById: scope.userId },
+    select: { organization: { select: { name: true } }, createdBy: { select: { name: true } } },
+  });
+  // Сотруднику — сразу в колокольчик (TZ 12е Ж7); табличку «Получил(а)» он увидит по опросу, без перехода
+  await notifyUser(
+    targetUserId,
+    scope.userId,
+    (d) => ({
+      title: d.payoutNotify.newTitle,
+      body:
+        d.payoutNotify.newBody(p.createdBy.name, formatMoney(input.amount, input.currency, d.lang), p.organization.name) +
+        (input.comment ? `\n${d.payoutNotify.comment(input.comment)}` : ""),
+    }),
+    `/my-pay?org=${scope.orgId}`,
+    "payout_new",
+  );
   refresh();
   return { ok: true };
 }

@@ -171,7 +171,8 @@ export function ReportForm({
             ariaLabel={t.report.master}
             value={masterId}
             onChange={setMasterId}
-            options={[{ value: "", label: t.report.forMyself }, ...masters.map((m) => ({ value: m.id, label: m.name }))]}
+            // Себя — первым и по имени: «Тимур (я)» (TZ 12е Ж13)
+            options={[{ value: "", label: t.report.myselfName(userName) }, ...masters.map((m) => ({ value: m.id, label: m.name }))]}
           />
         </Field>
       )}

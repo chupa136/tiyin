@@ -43,7 +43,7 @@ test("на экране входа можно выбрать English до вхо
   await page.getByRole("radio", { name: "English" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.getByLabel("Login").fill("nurlan");
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   // У Нурлана в аккаунте русский — после входа язык из аккаунта
   await expect(page).toHaveURL(/\/report\/new/);

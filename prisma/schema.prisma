@@ -314,6 +314,9 @@ model Notification {
   system      Boolean  @default(false)
   /// Куда ведёт нажатие (например /invitations)
   href        String?
+  /// Вид служебного уведомления — для цвета в списке (TZ 12е Ж10): payout_new, payout_accepted,
+  /// payout_rejected, payout_changed, payout_deleted. null — обычное
+  kind        String?
   createdAt   DateTime @default(now())
 
   recipients NotificationRecipient[]

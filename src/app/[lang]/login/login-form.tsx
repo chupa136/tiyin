@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
+import { PasswordField } from "@/components/password-input";
 import { Button, ErrorText, Field, Input } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { clearPageCache } from "@/lib/outbox";
@@ -36,9 +37,7 @@ export function LoginForm() {
           required
         />
       </Field>
-      <Field label={t.login.password}>
-        <Input name="password" type="password" autoComplete="current-password" required />
-      </Field>
+      <PasswordField label={t.login.password} name="password" autoComplete="current-password" required />
       <ErrorText>{state.error}</ErrorText>
       <Button type="submit" disabled={busy}>
         {busy ? t.common.loading : t.login.submit}

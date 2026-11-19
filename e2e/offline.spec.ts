@@ -13,7 +13,7 @@ test("4 отчёта без сети → сеть вернулась → все 
   for (const amount of ["111", "222", "333", "444"]) {
     await page.getByLabel("Сумма").fill(amount);
     await page.getByLabel("Комментарий").fill(`офлайн ${amount}`);
-    await page.getByRole("button", { name: "Сохранить отчёт" }).click();
+    await page.getByRole("button", { name: "Сохранить", exact: true }).click();
     await expect(page.getByText(/Сохранено на телефоне/)).toBeVisible();
   }
   await expect(page.getByText("4 отчёта ждут отправки")).toBeVisible();

@@ -1,8 +1,10 @@
 // Страница человека в «Зарплате» (только владелец): начислено и из чего, остаток, выплаты, его отчёты.
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { PayoutButton } from "@/components/payout-form";
 import { BalanceCard, Breakdown, isAllTime, PayoutList, PayPeriodBar, payPeriod, rateSummary } from "@/components/payroll";
+import { RememberView } from "@/components/remember-view";
 import { ReportList } from "@/components/reports";
 import { BackLink, Badge, Card, PageTitle, Skeleton } from "@/components/ui";
 import { getT } from "@/i18n/server";
@@ -11,6 +13,7 @@ import { todayInBishkek } from "@/lib/dates";
 import { roleLabel } from "@/lib/job-title";
 import { firstPayDay, loadPersonPay } from "@/lib/payroll-data";
 import { periodQuery } from "@/lib/period";
+import { applySaved, VIEW_COOKIES, viewValue } from "@/lib/saved-view";
 import { REPORTS_PAGE, limitFromParam, listOrgReports, orgDayTotals, usedCurrencies } from "@/lib/queries";
 import { PersonSeesPicker } from "../rate-form";
 
@@ -32,9 +35,11 @@ async function PersonPay({
   const t = await getT();
   // Сначала сессия, потом «сегодня» (иначе Next считает дату при пререндере)
   const { current } = await getContext();
-  const [{ userId }, sp] = await Promise.all([params, searchParams]);
   if (!current || current.role !== "OWNER") redirect("/");
   const today = todayInBishkek();
+  const [{ userId }, rawSp, jar] = await Promise.all([params, searchParams, cookies()]);
+  // Без параметров — последний выбранный в «Зарплате» период (TZ 12е Ж9)
+  const sp = applySaved(rawSp, jar.get(VIEW_COOKIES.payroll)?.value, today);
   const all = isAllTime(sp);
   const period = payPeriod(sp, today, all ? await firstPayDay(current.organizationId) : null);
   const limit = limitFromParam(sp.limit);
@@ -70,6 +75,7 @@ async function PersonPay({
       <BalanceCard balance={person.balance} />
       <PayoutButton userId={userId} name={person.name} currencies={currencies} left={person.balance.left} />
 
+      <RememberView name={VIEW_COOKIES.payroll} value={viewValue(all ? { all: "1" } : periodQuery(period), today)} />
       <PayPeriodBar period={period} today={today} path={path} all={all} />
       <h2 className="px-1 text-lg font-semibold">{t.payroll.breakdown}</h2>
       <Breakdown line={person.line} paid={person.periodPaid} />

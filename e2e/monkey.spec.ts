@@ -182,7 +182,7 @@ test("вредитель: форма отчёта — странный текс�
     await page.goto("/report/new");
     await page.getByLabel("Сумма").fill(amount);
     await page.getByLabel("Комментарий").fill(`сумма ${amount}`);
-    await page.getByRole("button", { name: "Сохранить отчёт" }).click();
+    await page.getByRole("button", { name: "Сохранить", exact: true }).click();
     await page.waitForTimeout(300);
     await expect(page.getByText(/Отчёт сохранён/)).toHaveCount(0);
   }
@@ -193,7 +193,7 @@ test("вредитель: форма отчёта — странный текс�
     await page.goto("/report/new");
     await page.getByLabel("Сумма").fill(String(101 + i));
     await page.getByLabel("Комментарий").fill(comment);
-    await page.getByRole("button", { name: "Сохранить отчёт" }).click();
+    await page.getByRole("button", { name: "Сохранить", exact: true }).click();
     await expect(page.getByText(/Отчёт сохранён/)).toBeVisible({ timeout: 15_000 });
   }
   failOnAlert(page);
@@ -205,7 +205,7 @@ test("вредитель: форма отчёта — странный текс�
   await page.goto("/report/new");
   await page.getByLabel("Сумма").fill("777");
   await page.getByLabel("Комментарий").fill("двойное нажатие");
-  const save = page.getByRole("button", { name: "Сохранить отчёт" });
+  const save = page.getByRole("button", { name: "Сохранить", exact: true });
   await save.click({ clickCount: 3, delay: 20 });
   await expect(page.getByText(/Отчёт сохранён/)).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(1500);
@@ -273,7 +273,7 @@ test("хакер: 10 неверных паролей одновременно �
     await Promise.all(pages.map((p) => p.goto("/login", { waitUntil: "networkidle" })));
     for (const p of pages) {
       await p.getByLabel("Логин").fill("erlan");
-      await p.getByLabel("Пароль").fill("wrong-password");
+      await p.getByLabel("Пароль", { exact: true }).fill("wrong-password");
     }
     await Promise.all(pages.map((p) => p.getByRole("button", { name: "Войти" }).click()));
     await Promise.all(pages.map((p) => expect(p.getByText(/Неверный|Слишком много попыток/)).toBeVisible()));
@@ -281,7 +281,7 @@ test("хакер: 10 неверных паролей одновременно �
     expect(u.lockedUntil).not.toBeNull();
 
     const p = pages[0];
-    await p.getByLabel("Пароль").fill("demo123");
+    await p.getByLabel("Пароль", { exact: true }).fill("demo123");
     await p.getByRole("button", { name: "Войти" }).click();
     await expect(p.getByText(/Слишком много попыток/)).toBeVisible();
     await expect(p).toHaveURL(/\/login/);

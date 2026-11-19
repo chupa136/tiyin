@@ -31,7 +31,7 @@ export async function login(page: Page, loginName: string, password = PASSWORD, 
   if (pickOrg) await autoPickOrg(page);
   await page.goto("/login");
   await page.getByLabel("Логин").fill(loginName);
-  await page.getByLabel("Пароль").fill(password);
+  await page.getByLabel("Пароль", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Войти" }).click();
 }
 

@@ -111,7 +111,8 @@ async function Reports({ searchParams }: { searchParams: PageProps<"/[lang]/repo
       )}
       <ReportFilters
         params={{ ...periodQuery(period), ...(flag ? { flag } : {}), master, type }}
-        masters={members.map((m) => ({ id: m.user.id, name: m.user.name }))}
+        // Себя — «Тимур (я)» (TZ 12е Ж13)
+        masters={members.map((m) => ({ id: m.user.id, name: m.user.id === user.id ? t.report.myselfName(m.user.name) : m.user.name }))}
         paymentTypes={paymentTypes.map((p) => p.code)}
       />
       <ReportList

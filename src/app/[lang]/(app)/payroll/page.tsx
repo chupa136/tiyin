@@ -1,8 +1,10 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { isAllTime, LeftRows, money, PayPeriodBar, payPeriod, PeriodLines, rateSummary, splitLeft } from "@/components/payroll";
+import { RememberView } from "@/components/remember-view";
 import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { getContext } from "@/lib/context";
@@ -10,6 +12,7 @@ import { formatDateTime, formatDay, todayInBishkek } from "@/lib/dates";
 import { roleLabel } from "@/lib/job-title";
 import { firstPayDay, loadPayroll } from "@/lib/payroll-data";
 import { periodQuery } from "@/lib/period";
+import { applySaved, VIEW_COOKIES, viewValue } from "@/lib/saved-view";
 import { BackToDefaultButton, RateEditor, StaffSeesToggle } from "./rate-form";
 
 export default async function PayrollPage({ searchParams }: PageProps<"/[lang]/payroll">) {
@@ -28,9 +31,10 @@ async function Payroll({ searchParams }: { searchParams: PageProps<"/[lang]/payr
   const t = await getT();
   // Сначала сессия, потом «сегодня» (иначе Next считает дату при пререндере)
   const { current } = await getContext();
-  const sp = await searchParams;
   if (!current || current.role !== "OWNER") redirect("/");
   const today = todayInBishkek();
+  // Из меню, без параметров, — последний выбранный период (TZ 12е Ж9); общий со страницей человека
+  const sp = applySaved(await searchParams, (await cookies()).get(VIEW_COOKIES.payroll)?.value, today);
   const all = isAllTime(sp);
   const period = payPeriod(sp, today, all ? await firstPayDay(current.organizationId) : null);
 
@@ -46,6 +50,7 @@ async function Payroll({ searchParams }: { searchParams: PageProps<"/[lang]/payr
   return (
     <>
       <p className="text-sm text-muted">{t.payroll.hint}</p>
+      <RememberView name={VIEW_COOKIES.payroll} value={viewValue(all ? { all: "1" } : periodQuery(period), today)} />
       <PayPeriodBar period={period} today={today} path="/payroll" all={all} />
 
       <Card className="flex flex-col gap-2">

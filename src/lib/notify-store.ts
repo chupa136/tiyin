@@ -1,5 +1,5 @@
 // Непрочитанные уведомления на телефоне: общее состояние для колокольчика и зелёной полосы.
-// Пока приложение открыто — спрашиваем сервер раз в 20 с, при переходе между экранами,
+// Пока приложение открыто — спрашиваем сервер раз в 10 с, при переходе между экранами,
 // при возврате в приложение и при появлении сети.
 
 export type PendingPayout = {
@@ -22,7 +22,7 @@ export type UnreadState = {
 // Сумму могли изменить — табличка должна показать новую
 const payoutKey = (s: UnreadState | null) => s?.payouts.map((p) => `${p.id}:${p.amount}:${p.currency}:${p.comment ?? ""}`).join(",") ?? "";
 
-const POLL_MS = 20_000;
+const POLL_MS = 10_000; // 12е Ж7: выплата и уведомление должны появляться быстро, без перехода
 const MIN_GAP_MS = 4_000; // переходы между экранами не должны заваливать сервер запросами
 
 let state: UnreadState | null = null;
@@ -43,10 +43,12 @@ export function pollSoon() {
 async function poll() {
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
   lastPoll = Date.now();
+  const epoch = markEpoch;
   try {
     const res = await fetch("/api/notifications/unread", { cache: "no-store" });
     if (!res.ok) return;
-    const next = (await res.json()) as UnreadState;
+    let next = (await res.json()) as UnreadState;
+    if (marking > 0 || epoch !== markEpoch) next = { ...next, count: 0, latest: null };
     if (
       next.count !== state?.count ||
       next.latest?.id !== state?.latest?.id ||
@@ -102,10 +104,30 @@ export function dismissBanner(id: string) {
   emit();
 }
 
-/** Открыли список — всё прочитано. */
-export function markUnreadSeen() {
+let marking = 0; // сколько отметок «прочитано» ещё идут на сервер
+const markedRead = new Set<string>(); // уведомления (id получателя), уже отмеченные прочитанными с этого телефона
+
+/** Уже отмечено прочитанным — «Новым» в списке больше не показывать (TZ 12е Ж8). */
+export function wasMarkedRead(id: string): boolean {
+  return markedRead.has(id);
+}
+let markEpoch = 0; // меняется при каждой отметке: ответ опроса, начатого раньше, устарел
+
+/**
+ * Список открыт / «Прочитать все»: колокольчик гаснет сразу, сервер отмечает прочитанным.
+ * Пока отметка в пути, ответ опроса (старый: на сервере ещё «непрочитано») цифру не возвращает (TZ 12е Ж8).
+ */
+export async function markAllSeen(save: () => Promise<void>, ids: string[] = []) {
+  for (const id of ids) markedRead.add(id);
+  marking++;
+  markEpoch++;
   state = { count: 0, latest: null, stamp: state?.stamp ?? "", payouts: state?.payouts ?? [] };
   emit();
+  try {
+    await save();
+  } finally {
+    marking--;
+  }
 }
 
 /** Ответили на выплату — табличка пропадает сразу, не дожидаясь опроса. */

@@ -4,7 +4,6 @@ import { getT } from "@/i18n/server";
 import { getContext } from "@/lib/context";
 import { formatDateTime } from "@/lib/dates";
 import { listNotifications } from "@/lib/notifications";
-import { MarkRead } from "./mark-read";
 import { NotificationList } from "./notification-list";
 
 export default async function NotificationsPage() {
@@ -23,20 +22,19 @@ async function Notifications() {
   const t = await getT();
   const { user } = await getContext();
   const items = await listNotifications(user.id);
-  const unread = items.some((i) => !i.readAt);
 
   if (items.length === 0) return <Card className="text-center text-muted">{t.notifications.empty}</Card>;
 
   return (
     <>
-      {/* Открыл список — всё прочитано: колокольчик гаснет, новые остаются помечены «Новое» до ухода со страницы */}
-      {unread && <MarkRead />}
+      {/* Открыл список — всё прочитано: колокольчик гаснет, новые помечены «Новое», пока список на экране (Ж8) */}
       <NotificationList
         items={items.map((i) => ({
           id: i.id,
           title: i.notification.title,
           body: i.notification.body,
           href: i.notification.href,
+          kind: i.notification.kind,
           system: i.notification.system,
           at: formatDateTime(i.notification.createdAt, t.lang),
           unread: !i.readAt,

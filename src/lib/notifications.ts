@@ -85,7 +85,11 @@ export function listNotifications(userId: string) {
     where: { userId },
     orderBy: { notification: { createdAt: "desc" } },
     take: 100,
-    select: { id: true, readAt: true, notification: { select: { title: true, body: true, href: true, system: true, createdAt: true } } },
+    select: {
+      id: true,
+      readAt: true,
+      notification: { select: { title: true, body: true, href: true, kind: true, system: true, createdAt: true } },
+    },
   });
 }
 
@@ -156,20 +160,35 @@ export async function sentNotifications() {
   return list.map((n) => ({ ...n, total: n._count.recipients, read: readOf.get(n.id) ?? 0 }));
 }
 
+/** Вид служебного уведомления — от него цвет в списке (TZ 12е Ж10). */
+export const NOTIFICATION_KINDS = ["payout_new", "payout_accepted", "payout_rejected", "payout_changed", "payout_deleted"] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
 /**
- * Служебное уведомление одному человеку на ЕГО языке (TZ 12д Г4, Е3): приглашение, изменение выплаты.
- * В «Уведомлениях» админки не показывается (system = true).
+ * Служебное уведомление одному человеку на ЕГО языке (TZ 12д Г4, Е3): приглашение, выплата.
+ * В «Уведомлениях» админки не показывается (system = true). Текст — по строкам (перевод строки):
+ * в списке каждая строка отдельно, чтобы «Сотрудник: …» и «кто что сделал» не сливались (Ж10).
  */
 export async function notifyUser(
   userId: string,
   createdById: string,
   build: (t: Dictionary) => { title: string; body: string },
   href?: string,
+  kind?: NotificationKind,
 ) {
   const u = await db.user.findUnique({ where: { id: userId }, select: { lang: true, isAdmin: true } });
   if (!u || u.isAdmin) return;
   const { title, body } = build(dictionaries[isLang(u.lang) ? u.lang : "ru"]);
   await db.notification.create({
-    data: { title, body, href: href ?? null, system: true, audience: title, createdById, recipients: { create: { userId } } },
+    data: {
+      title,
+      body,
+      href: href ?? null,
+      kind: kind ?? null,
+      system: true,
+      audience: title,
+      createdById,
+      recipients: { create: { userId } },
+    },
   });
 }

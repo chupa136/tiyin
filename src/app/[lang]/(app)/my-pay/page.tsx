@@ -3,6 +3,7 @@
 // тогда здесь «Мои выплаты»: только список выплат (TZ 12д Г3).
 // Работает в нескольких точках — чипы точек сверху (?org=), у каждой точки свои деньги (TZ 12е Ж1).
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -16,11 +17,14 @@ import {
   payPeriod,
   splitLeft,
 } from "@/components/payroll";
+import { RememberView } from "@/components/remember-view";
 import { Card, PageTitle, Skeleton } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { getContext } from "@/lib/context";
 import { todayInBishkek } from "@/lib/dates";
 import { firstPayDay, loadPersonPay } from "@/lib/payroll-data";
+import { periodQuery } from "@/lib/period";
+import { applySaved, VIEW_COOKIES, viewValue } from "@/lib/saved-view";
 
 export default async function MyPayPage({ searchParams }: PageProps<"/[lang]/my-pay">) {
   const t = await getT();
@@ -37,34 +41,43 @@ export default async function MyPayPage({ searchParams }: PageProps<"/[lang]/my-
 async function MyPay({ searchParams }: { searchParams: PageProps<"/[lang]/my-pay">["searchParams"] }) {
   const t = await getT();
   const { user, current, memberships } = await getContext();
-  const sp = await searchParams;
   if (!current) redirect("/");
+  const today = todayInBishkek();
+  // Открыли из меню, без параметров, — последняя выбранная точка и период (TZ 12е Ж9)
+  const sp = applySaved(await searchParams, (await cookies()).get(VIEW_COOKIES.myPay)?.value, today);
   // Точки, где человек сотрудник (у владельца своих денег нет — у него «Зарплата»)
   const mine = memberships.filter((m) => m.role !== "OWNER");
   if (mine.length === 0) redirect("/payroll");
   const org =
     mine.find((m) => m.organizationId === sp.org) ?? mine.find((m) => m.organizationId === current.organizationId) ?? mine[0]!;
   const keep: Record<string, string> = mine.length > 1 ? { org: org.organizationId } : {};
-  const today = todayInBishkek();
   const all = isAllTime(sp);
   const period = payPeriod(sp, today, all ? await firstPayDay(org.organizationId) : null);
+  const periodParams: Record<string, string> = all ? { all: "1" } : periodQuery(period);
+  const remember = <RememberView name={VIEW_COOKIES.myPay} value={viewValue({ org: org.organizationId, ...periodParams }, today)} />;
 
   const me = await loadPersonPay(org.organizationId, user.id, period, today);
   if (!me || !me.active) return <Card className="text-center text-muted">{t.common.forbidden}</Card>;
 
-  const orgChips = mine.length > 1 && (
-    <nav aria-label={t.myPay.orgs} className="flex flex-wrap gap-2">
-      {mine.map((m) => (
-        <Link
-          key={m.organizationId}
-          href={`/my-pay?${new URLSearchParams({ org: m.organizationId })}`}
-          aria-current={m.organizationId === org.organizationId ? "page" : undefined}
-          className={chipClass(m.organizationId === org.organizationId)}
-        >
-          {m.orgName}
-        </Link>
-      ))}
-    </nav>
+  // Смена точки сохраняет выбранный период
+  const orgChips = (
+    <>
+      {remember}
+      {mine.length > 1 && (
+        <nav aria-label={t.myPay.orgs} className="flex flex-wrap gap-2">
+          {mine.map((m) => (
+            <Link
+              key={m.organizationId}
+              href={`/my-pay?${new URLSearchParams({ org: m.organizationId, ...periodParams })}`}
+              aria-current={m.organizationId === org.organizationId ? "page" : undefined}
+              className={chipClass(m.organizationId === org.organizationId)}
+            >
+              {m.orgName}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </>
   );
 
   // Владелец выключил показ денег — всё равно видно свои выплаты, без заработка и остатка (TZ 12д Г3)

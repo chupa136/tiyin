@@ -86,17 +86,25 @@ export async function editPayout(t: Dictionary, payoutId: string, editor: Editor
       ...(p.status === "REJECTED" ? { status: "PENDING", answeredAt: null } : {}),
     },
   });
+  // По строкам: кто что сделал, ниже — комментарий (TZ 12е Ж10)
   const body = (d: Dictionary) =>
     d.payoutNotify.changedBody(editor.name, money(d, p.amount, p.currency), money(d, input.amount, input.currency)) +
-    (input.comment ? `\n${input.comment}` : "");
-  await notifyUser(p.userId, editor.id, (d) => ({ title: d.payoutNotify.changedTitle, body: body(d) }), `/my-pay?org=${p.organizationId}`);
-  // Правил админ — владелец, который отправлял, тоже узнаёт
+    (input.comment ? `\n${d.payoutNotify.comment(input.comment)}` : "");
+  await notifyUser(
+    p.userId,
+    editor.id,
+    (d) => ({ title: d.payoutNotify.changedTitle, body: body(d) }),
+    `/my-pay?org=${p.organizationId}`,
+    "payout_changed",
+  );
+  // Правил админ — владелец, который отправлял, тоже узнаёт. «Сотрудник: …» — отдельной строкой
   if (editor.isAdmin && p.createdById !== editor.id) {
     await notifyUser(
       p.createdById,
       editor.id,
-      (d) => ({ title: d.payoutNotify.changedTitle, body: `${d.payoutNotify.forPerson(p.user.name)} ${body(d)}` }),
+      (d) => ({ title: d.payoutNotify.changedTitle, body: `${d.payoutNotify.forPerson(p.user.name)}\n${body(d)}` }),
       `/payroll/${p.userId}`,
+      "payout_changed",
     );
   }
   return { ok: true };
@@ -107,13 +115,20 @@ export async function deletePayout(t: Dictionary, payoutId: string, editor: Edit
   if (!p) return { error: t.payroll.payoutNotFound };
   await db.payout.update({ where: { id: p.id }, data: { deletedAt: new Date(), deletedById: editor.id } });
   const body = (d: Dictionary) => d.payoutNotify.deletedBody(editor.name, money(d, p.amount, p.currency));
-  await notifyUser(p.userId, editor.id, (d) => ({ title: d.payoutNotify.deletedTitle, body: body(d) }), `/my-pay?org=${p.organizationId}`);
+  await notifyUser(
+    p.userId,
+    editor.id,
+    (d) => ({ title: d.payoutNotify.deletedTitle, body: body(d) }),
+    `/my-pay?org=${p.organizationId}`,
+    "payout_deleted",
+  );
   if (editor.isAdmin && p.createdById !== editor.id) {
     await notifyUser(
       p.createdById,
       editor.id,
-      (d) => ({ title: d.payoutNotify.deletedTitle, body: `${d.payoutNotify.forPerson(p.user.name)} ${body(d)}` }),
+      (d) => ({ title: d.payoutNotify.deletedTitle, body: `${d.payoutNotify.forPerson(p.user.name)}\n${body(d)}` }),
       `/payroll/${p.userId}`,
+      "payout_deleted",
     );
   }
   return { ok: true };

@@ -74,6 +74,7 @@
 | `login.invalid` | Неверный логин или пароль | Логин же сырсөз туура эмес | Wrong login or password |  |
 | `login.locked` | ƒ Слишком много попыток. Попробуйте через 5 мин. | ƒ Аракет өтө көп болду. 5 мүнөттөн кийин кайталаңыз. | ƒ Too many attempts. Try again in 5 min. |  |
 | `login.blocked` | Аккаунт заблокирован. Обратитесь к владельцу или администратору. | Аккаунт бөгөттөлгөн. Ээсине же администраторго кайрылыңыз. | Account is blocked. Contact the owner or the administrator. |  |
+| `password.show` | Показать пароль (пока нажато) | Сырсөздү көрсөтүү (басып турганда) | Show password (while pressed) |  |
 | `password.mustChangeShort` | Придумайте свой пароль — временный больше не понадобится. | Өз сырсөзүңүздү ойлоп табыңыз — убактылуу сырсөз мындан ары керек эмес. | Choose your own password — the temporary one won't be needed anymore. |  |
 | `password.changeTitle` | Смена пароля | Сырсөздү өзгөртүү | Change password |  |
 | `password.mustChange` | Вам выдали временный пароль. Придумайте свой. | Сизге убактылуу сырсөз берилди. Өзүңүздүкүн ойлоп табыңыз. | You were given a temporary password. Choose your own. |  |
@@ -86,6 +87,9 @@
 | `password.sameAsOld` | Новый пароль должен отличаться от временного | Жаңы сырсөз убактылуу сырсөздөн башка болушу керек | The new password must differ from the temporary one |  |
 | `password.changed` | Пароль изменён | Сырсөз өзгөртүлдү | Password changed |  |
 | `org.switchTitle` | Точка | Филиал | Location | ⚠️ «Точка» переведена как «Филиал». Может, лучше «Түйүн» или оставить «Точка»? |
+| `org.pickTitle` | Выберите точку | Филиалды тандаңыз | Choose a location |  |
+| `org.pickHint` | Где вы сегодня работаете? Отчёты пойдут в эту точку. Поменять можно в любой момент — название точки сверху. | Бүгүн кайсы филиалда иштейсиз? Отчёттор ушул филиалга кетет. Каалаган убакта жогору жактагы филиалдын аталышынан алмаштырсаңыз болот. | Where are you working today? Reports will go to this location. You can change it any time — tap the location name at the top. |  |
+| `org.pickLast` | последняя | акыркы | last used |  |
 | `org.noAccessTitle` | Нет доступа к точкам | Филиалдарга кирүү жок | No access to locations |  |
 | `org.noAccessText` | Вы не состоите ни в одной точке. Если вас пригласили — приглашение появится ниже. | Сиз бир да филиалда иштебейсиз. Эгер сизди чакырышса, чакыруу төмөндө чыгат. | You are not a member of any location. If you were invited, the invitation will appear below. |  |
 | `org.allOrgs` | Все точки | Бардык филиалдар | All locations |  |
@@ -97,8 +101,8 @@
 | `report.comment` | Комментарий | Комментарий | Comment |  |
 | `report.commentPlaceholder` | Необязательно | Милдеттүү эмес | Optional |  |
 | `report.master` | Сотрудник | Кызматкер | Employee |  |
-| `report.forMyself` | Я сам | Өзүм | Myself |  |
-| `report.submit` | Сохранить отчёт | Отчётту сактоо | Save report |  |
+| `report.myselfName` | ƒ Азамат (я) | ƒ Азамат (мен) | ƒ Азамат (me) |  |
+| `report.submit` | Сохранить | Сактоо | Save |  |
 | `report.saved` | Отчёт сохранён | Отчёт сакталды | Report saved |  |
 | `report.invalidAmount` | Введите сумму больше нуля, например 500 или 500.50 | Нөлдөн чоң сумма жазыңыз, мисалы 500 же 500.50 | Enter an amount greater than zero, e.g. 500 or 500.50 |  |
 | `report.confirmLarge` | ƒ Точно 500 сом? Проверьте, нет ли лишнего нуля. | ƒ Чын эле 500 сом? Ашыкча нөл жокпу, текшериңиз. | ƒ Really 500 сом? Check for an extra zero. |  |
@@ -164,7 +168,7 @@
 | `install.title` | Установить на телефон | Телефонго орнотуу | Install on phone |  |
 | `install.intro` | Приложение можно поставить на экран «Домой» — откроется как обычное, без адресной строки, и будет работать без интернета. | Колдонмону «Үй» экранына коюуга болот — ал дарек тилкесиз кадимки колдонмодой ачылат жана интернетсиз иштейт. | You can put the app on the Home Screen — it opens like a normal app, without the address bar, and works offline. |  |
 | `install.iphoneTitle` | iPhone (Safari) | iPhone (Safari) | iPhone (Safari) |  |
-| `install.iphoneSteps` | 1) Откройте сайт в Safari (в других браузерах на iPhone установить нельзя).<br>2) Нажмите кнопку «Поделиться» — квадрат со стрелкой вверх внизу экрана.<br>3) Прокрутите список и выберите «На экран «Домой»».<br>4) Нажмите «Добавить». Значок появится на экране. | 1) Сайтты Safari'де ачыңыз (iPhone'догу башка браузерлерде орнотууга болбойт).<br>2) «Поделиться» баскычын басыңыз — төмөндөгү жогору караган жебеси бар төрт бурчтук.<br>3) Тизмени ылдый жылдырып, «На экран «Домой»» дегенди тандаңыз.<br>4) «Добавить» баскычын басыңыз. Белги экранда пайда болот. | 1) Open the site in Safari (other browsers on iPhone can't install it).<br>2) Tap the Share button — the square with an up arrow at the bottom.<br>3) Scroll down and choose “Add to Home Screen”.<br>4) Tap “Add”. The icon appears on the screen. |  |
+| `install.iphoneSteps` | 1) Откройте сайт в Safari (в других браузерах на iPhone установить нельзя).<br>2) Нажмите кнопку «⋯» (три точки/полоски) внизу экрана. На старых iPhone этого шага нет — сразу видна кнопка «Поделиться».<br>3) Нажмите «Поделиться» — квадрат со стрелкой вверх.<br>4) Нажмите «Показать больше» (View More), чтобы открыть весь список.<br>5) Выберите «На экран «Домой»» (Add to Home Screen).<br>6) Нажмите «Добавить». Значок появится на экране. | 1) Сайтты Safari'де ачыңыз (iPhone'догу башка браузерлерде орнотууга болбойт).<br>2) Төмөндөгү «⋯» баскычын басыңыз (үч чекит/сызык). Эски iPhone'до бул кадам жок — «Поделиться» баскычы дароо көрүнөт.<br>3) «Поделиться» баскычын басыңыз — жогору караган жебеси бар төрт бурчтук.<br>4) Толук тизмени ачуу үчүн «Показать больше» (View More) дегенди басыңыз.<br>5) «На экран «Домой»» (Add to Home Screen) дегенди тандаңыз.<br>6) «Добавить» баскычын басыңыз. Белги экранда пайда болот. | 1) Open the site in Safari (other browsers on iPhone can't install it).<br>2) Tap the “⋯” button (three dots/lines) at the bottom. Older iPhones skip this step — the Share button is right there.<br>3) Tap Share — the square with an up arrow.<br>4) Tap “View More” to open the full list.<br>5) Choose “Add to Home Screen”.<br>6) Tap “Add”. The icon appears on the screen. |  |
 | `install.androidTitle` | Android (Chrome) | Android (Chrome) | Android (Chrome) |  |
 | `install.androidSteps` | 1) Откройте сайт в Chrome.<br>2) Нажмите ⋮ справа вверху.<br>3) Выберите «Установить приложение» или «Добавить на главный экран». | 1) Сайтты Chrome'до ачыңыз.<br>2) Жогорку оң бурчтагы ⋮ басыңыз.<br>3) «Колдонмону орнотуу» же «Башкы экранга кошуу» дегенди тандаңыз. | 1) Open the site in Chrome.<br>2) Tap ⋮ in the top right corner.<br>3) Choose “Install app” or “Add to Home screen”. |  |
 | `install.installed` | Приложение уже установлено и открыто с экрана «Домой». | Колдонмо орнотулган жана «Үй» экранынан ачылган. | The app is already installed and opened from the Home Screen. |  |
@@ -235,7 +239,7 @@
 | `team.alreadyInvited` | Приглашение уже отправлено | Чакыруу мурунтан жөнөтүлгөн | Invitation already sent |  |
 | `team.pendingInvites` | Ожидают ответа | Жооп күтүүдө | Waiting for reply |  |
 | `team.cancelInvite` | Отозвать | Кайтарып алуу | Withdraw |  |
-| `team.you` | вы | сиз | you |  |
+| `team.you` | я | мен | me |  |
 | `team.roleConfirmTitle` | Сменить роль? | Ролду өзгөртөсүзбү? | Change role? |  |
 | `team.roleConfirm` | ƒ Азамат: «Тимур» → «Управляющий». | ƒ Азамат: «Тимур» → «Управляющий». | ƒ Азамат: “Тимур” → “Управляющий”. |  |
 | `team.roleConfirmYes` | ƒ Да, сделать: мастер | ƒ Ооба, мастер кылуу | ƒ Yes, make мастер |  |
@@ -314,6 +318,8 @@
 | `payroll.baseOrgHintPerson` | Этот человек получает процент от выручки всей точки, а не только своих клиентов. Так обычно платят управляющему. Суммы выше (за клиента, смену, оклад) тоже считаются. | Бул киши өз кардарларынан гана эмес, бүт филиалдын түшкөн акчасынан пайыз алат. Адатта башкаруучуга ушинтип төлөшөт. Жогорудагы суммалар (кардар, смена, оклад үчүн) да эсептелет. | This person gets a percent of the whole location's revenue, not just own clients. Managers are usually paid this way. The amounts above (per client, shift, salary) still count. |  |
 | `payroll.left` | Остаток | Калдык | Balance |  |
 | `payroll.leftAll` | Остаток за всё время | Бардык убакыттагы калдык | Balance (all time) |  |
+| `payroll.overpaidLabel` | Переплата | Ашыкча төлөнгөн | Overpaid |  |
+| `payroll.overpaidHint` | Выплачено больше, чем заработано | Иштеп тапканынан көп төлөнгөн | Paid more than earned |  |
 | `payroll.allTime` | Всё время | Бардык убакыт | All time |  |
 | `payroll.totalLeft` | Осталось выплатить всем | Баарына төлөнө турган калдык | Left to pay everyone |  |
 | `payroll.overLeft` | ƒ Это больше остатка на 500 сом — остаток уйдёт в минус. Напишите в комментарии, за что (например, «аванс»). | ƒ Бул калдыктан 500 сом көп — калдык минуска кетет. Комментарийге эмне үчүн экенин жазыңыз (мисалы, «аванс»). | ƒ This is 500 сом more than the balance — it will go negative. Write what it is for in the comment (e.g. “advance”). |  |
@@ -360,25 +366,37 @@
 | `payroll.payoutStatus.ACCEPTED` | получено | алынды | received |  |
 | `payroll.payoutStatus.REJECTED` | не получал(а) | алган жок | not received |  |
 | `payroll.payoutBy` | ƒ отправил(а) Азамат | ƒ Азамат жөнөттү | ƒ sent by Азамат |  |
-| `payroll.backToList` | ← Зарплата | ← Айлык | ← Payroll |  |
+| `payroll.backToList` | Зарплата | Айлык | Payroll |  |
 | `payroll.notStaff` | Этот человек не работает в точке | Бул киши филиалда иштебейт | This person doesn't work at the location |  |
 | `myPay.title` | Мои деньги | Менин акчам | My money |  |
 | `myPay.hint` | Сколько вы заработали, сколько вам выплатили и сколько осталось получить. Считает приложение по вашим отчётам. | Канча иштеп таптыңыз, канча төлөндү жана дагы канча алышыңыз керек. Колдонмо сиздин отчётторуңуз боюнча эсептейт. | How much you earned, how much you were paid and how much is left. Calculated by the app from your reports. |  |
 | `myPay.earnedPeriod` | Заработано за период | Мезгил үчүн иштеп тапты | Earned for the period |  |
 | `myPay.left` | Осталось получить | Алышыңыз керек | Left to receive |  |
-| `myPay.overpaid` | Выплачено больше заработанного | Иштеп тапканынан көп төлөнгөн | Paid more than earned |  |
+| `myPay.overpaid` | ƒ Вам выплатили на 500 сом больше, чем заработано | ƒ Сизге иштеп тапканыңыздан 500 сом көп төлөндү | ƒ You were paid 500 сом more than you earned |  |
 | `myPay.payoutsTitle` | Мои выплаты | Менин төлөмдөрүм | My payouts |  |
 | `myPay.payoutsHint` | Здесь ваши выплаты: что отправил владелец и что вы подтвердили. | Бул жерде сиздин төлөмдөрүңүз: ээси эмне жөнөттү жана сиз эмнени ырастадыңыз. | Your payouts: what the owner sent and what you confirmed. |  |
+| `myPay.orgs` | Точки | Филиалдар | Locations |  |
 | `payoutNotify.changedTitle` | Выплата изменена | Төлөм өзгөртүлдү | Payout changed |  |
 | `payoutNotify.changedBody` | ƒ Тимур изменил(а) выплату: было 5, стало 5. | ƒ Тимур төлөмдү өзгөрттү: 5 эле, 5 болду. | ƒ Тимур changed the payout: was 5, now 5. |  |
 | `payoutNotify.deletedTitle` | Выплата удалена | Төлөм өчүрүлдү | Payout deleted |  |
 | `payoutNotify.deletedBody` | ƒ Тимур удалил(а) выплату 500 сом. | ƒ Тимур 500 сом төлөмүн өчүрдү. | ƒ Тимур deleted the payout of 500 сом. |  |
-| `payoutNotify.forPerson` | ƒ Сотрудник: Азамат. | ƒ Кызматкер: Азамат. | ƒ Employee: Азамат. |  |
+| `payoutNotify.forPerson` | ƒ Сотрудник: Азамат | ƒ Кызматкер: Азамат | ƒ Employee: Азамат |  |
+| `payoutNotify.comment` | ƒ Комментарий: 5 | ƒ Комментарий: 5 | ƒ Comment: 5 |  |
+| `payoutNotify.newTitle` | Новая выплата | Жаңы төлөм | New payout |  |
+| `payoutNotify.newBody` | ƒ Тимур отправил(а) вам 500 сом (Центр). Подтвердите: «Получил(а)» или «Не получал(а)». | ƒ Тимур сизге 500 сом жөнөттү (Центр). Ырастаңыз: «Алдым» же «Алган жокмун». | ƒ Тимур sent you 500 сом (Центр). Please confirm: “Received” or “Not received”. |  |
+| `payoutNotify.acceptedTitle` | Выплата получена | Төлөм алынды | Payout received |  |
+| `payoutNotify.acceptedBody` | ƒ Азамат подтвердил(а) получение 500 сом (Центр). | ƒ Азамат 500 сом алганын ырастады (Центр). | ƒ Азамат confirmed receiving 500 сом (Центр). |  |
+| `payoutNotify.rejectedTitle` | Выплату не получили | Төлөм алынган жок | Payout not received |  |
+| `payoutNotify.rejectedBody` | ƒ Азамат не получал(а) 500 сом (Центр). | ƒ Азамат 500 сом алган жок (Центр). | ƒ Азамат did not receive 500 сом (Центр). |  |
 | `payoutBanner.text` | ƒ Тимур отправил(а) вам 500 сом | ƒ Тимур сизге 500 сом жөнөттү | ƒ Тимур sent you 500 сом |  |
 | `payoutBanner.from` | ƒ Азамат отправил(а) вам | ƒ Азамат сизге жөнөттү | ƒ Азамат sent you |  |
 | `payoutBanner.accept` | Получил(а) | Алдым | Received |  |
 | `payoutBanner.reject` | Не получал(а) | Алган жокмун | Not received |  |
 | `payoutBanner.confirmReject` | Точно не получали? Владелец увидит, что вы не подтвердили. | Чын эле алган жоксузбу? Ээси сиз ырастабаганыңызды көрөт. | Are you sure you didn't receive it? The owner will see that you didn't confirm. |  |
+| `payoutBanner.accepted` | ƒ Получено: 500 сом | ƒ Алынды: 500 сом | ƒ Received: 500 сом |  |
+| `payoutBanner.open` | Мои деньги | Менин акчам | My money |  |
+| `payoutBanner.gone` | Эту выплату уже изменили или отменили. Посмотрите уведомления. | Бул төлөм өзгөртүлгөн же жокко чыгарылган. Билдирмелерди караңыз. | This payout has already been changed or cancelled. Check your notifications. |  |
+| `payoutBanner.org` | ƒ Точка: Азамат | ƒ Филиал: Азамат | ƒ Location: Азамат |  |
 | `feedback.title` | Жалобы и предложения | Даттануулар жана сунуштар | Complaints and suggestions |  |
 | `feedback.hint` | Напишите, что неудобно, что сломалось или что добавить. Читает только администратор приложения — владелец и коллеги не видят. | Эмне ыңгайсыз, эмне бузулду же эмнени кошуу керек — жазыңыз. Колдонмонун администратору гана окуйт — ээси жана кесиптештер көрбөйт. | Write what is inconvenient, what broke or what to add. Only the app administrator reads this — the owner and colleagues don't see it. |  |
 | `feedback.placeholder` | Например: хочу видеть итог за неделю на главной | Мисалы: башкы бетте жуманын жыйынтыгын көргүм келет | For example: I want to see the weekly total on the main screen |  |
@@ -406,6 +424,7 @@
 | `notifications.dismiss` | Скрыть | Жашыруу | Hide |  |
 | `notifications.newBadge` | Новое | Жаңы | New |  |
 | `notifications.auto` | Уведомление приложения | Колдонмонун билдирүүсү | App notification |  |
+| `notifications.readAll` | Прочитать все | Баарын окулду деп белгилөө | Mark all as read |  |
 | `services.title` | Быстрые кнопки | Тез баскычтар | Quick buttons |  |
 | `services.hint` | Ваши личные кнопки в форме нового отчёта: нажали — сумма, валюта и комментарий заполнены. Их видите только вы. | Жаңы отчёттун формасындагы сиздин жеке баскычтарыңыз: басканда сумма, валюта жана комментарий толтурулат. Аларды сиз гана көрөсүз. | Your personal buttons in the new report form: tap — amount, currency and comment are filled in. Only you see them. |  |
 | `services.empty` | Кнопок пока нет — добавьте первую ниже | Азырынча баскыч жок — биринчисин төмөндө кошуңуз | No buttons yet — add the first one below |  |
@@ -445,6 +464,7 @@
 | `exportXlsx.columns.edited` | Изменён | Өзгөртүлгөн | Edited |  |
 | `exportXlsx.button` | Excel | Excel | Excel |  |
 | `exportXlsx.hint` | Скачать отчёты за выбранный период в Excel | Тандалган мезгилдеги отчётторду Excel'ге жүктөп алуу | Download reports for the chosen period as Excel |  |
+| `admin.newCount` | ƒ Новых: 5 | ƒ Жаңы: 5 | ƒ New: 5 |  |
 | `admin.title` | Админка | Админка | Admin |  |
 | `admin.summary` | ƒ Барбершопов: 5 · точек: 5 · пользователей: 5 | ƒ Барбершоптор: 5 · филиалдар: 5 · колдонуучулар: 5 | ƒ Barbershops: 5 · locations: 5 · users: 5 |  |
 | `admin.businesses` | Барбершопы | Барбершоптор | Barbershops |  |
@@ -476,7 +496,7 @@
 | `admin.openOrg` | Открыть | Ачуу | Open |  |
 | `admin.back` | ← Админка | ← Админка | ← Admin |  |
 | `admin.selfAction` | Это действие нельзя применить к себе. | Бул аракетти өзүңүзгө колдонууга болбойт. | This action can't be applied to yourself. |  |
-| `admin.adminProtected` | Администратора нельзя заблокировать или удалить отсюда. | Администраторду бул жерден бөгөттөөгө же өчүрүүгө болбойт. | An administrator can't be blocked or deleted here. |  |
+| `admin.adminProtected` | Администратора нельзя заблокировать, удалить или сбросить ему пароль отсюда. | Администраторду бул жерден бөгөттөөгө, өчүрүүгө же сырсөзүн жаңыртууга болбойт. | An administrator can't be blocked, deleted or have their password reset here. |  |
 | `admin.ownerProtected` | Владельца нельзя убрать из его точки или сменить ему роль. | Ээсин өз филиалынан чыгарууга же ролун өзгөртүүгө болбойт. | The owner can't be removed from their location or have their role changed. |  |
 | `admin.hasReports` | Есть отчёты — удалить нельзя, только заблокировать (история и деньги сохранятся). | Отчёттор бар — өчүрүүгө болбойт, бөгөттөөгө гана болот (тарых жана акча сакталат). | There are reports — can't delete, only block (history and money are kept). |  |
 | `admin.userHasData` | У пользователя есть отчёты или история — удалить нельзя, только заблокировать. | Колдонуучунун отчёттору же тарыхы бар — өчүрүүгө болбойт, бөгөттөөгө гана болот. | The user has reports or history — can't delete, only block. |  |

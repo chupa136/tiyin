@@ -1,15 +1,29 @@
 "use client";
 
-import { useEffect } from "react";
-import { markUnreadSeen } from "@/lib/notify-store";
+import { useRouter } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
+import { getUnread, markAllSeen, subscribeUnread } from "@/lib/notify-store";
 import { markAllReadAction } from "./actions";
 
-/** Отмечает уведомления прочитанными после показа (запись — действием, а не во время рендера). */
-export function MarkRead() {
+/**
+ * Пока список на экране: непрочитанные из ответа сервера отмечаются прочитанными (запись — действием,
+ * а не во время рендера). unreadKey меняется, когда сервер прислал новые непрочитанные, — отмечаем снова.
+ * Пришло новое, пока человек смотрит список, — список обновляется сам (TZ 12е Ж8).
+ */
+export function useMarkRead(unreadKey: string) {
+  const router = useRouter();
+  const count = useSyncExternalStore(
+    subscribeUnread,
+    () => getUnread()?.count ?? 0,
+    () => 0,
+  );
+
   useEffect(() => {
-    // Колокольчик гаснет сразу; на сервере — отметка «прочитано»
-    markUnreadSeen();
-    void markAllReadAction();
-  }, []);
-  return null;
+    if (unreadKey) void markAllSeen(markAllReadAction, unreadKey.split(","));
+  }, [unreadKey]);
+
+  useEffect(() => {
+    // Живое значение, а не из рендера: эффект выше только что погасил колокольчик — тогда обновлять нечего
+    if (count > 0 && (getUnread()?.count ?? 0) > 0) router.refresh();
+  }, [count, router]);
 }
