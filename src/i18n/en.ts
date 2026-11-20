@@ -340,6 +340,7 @@ export const en: Dictionary = {
     perMonth: "Monthly salary, som",
     effectiveFrom: "Valid from",
     effectiveHint: "Days before this date are counted by the previous rate.",
+    effectiveFirstHint: (day: string) => `Counted from the first report — ${day}: everything already entered goes into the pay.`,
     save: "Save rate",
     saved: "Rate saved",
     invalidPercent: "Percent is a number from 0 to 100, e.g. 30 or 30.5",

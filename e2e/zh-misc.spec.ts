@@ -1,7 +1,7 @@
 // Мелкие правки после ручной проверки (TZ 12е): Ж9 — экран помнит точку/период, Ж12 — «Сохранить»,
 // Ж13 — «Имя (я)» вместо «Я сам», Ж14 — пароль виден, пока держишь «глаз».
 import { expect, test } from "@playwright/test";
-import { login, orgId } from "./helpers";
+import { db, login, orgId } from "./helpers";
 
 test("Ж9: «Мои деньги» помнят выбранную точку, «Зарплата» — период", async ({ page }) => {
   await login(page, "damir");
@@ -81,4 +81,36 @@ test("Ж14: пароль виден, только пока держишь «гл
   await expect(field).toHaveAttribute("type", "password");
   await expect(page).toHaveURL(/\/login/);
   await expect(field).toHaveValue("secret-123");
+});
+
+test("Ж3: «Действует с» — с первого отчёта, если ставки нет; с сегодня, если была", async ({ page }) => {
+  await login(page, "owner");
+  await expect(page).toHaveURL(/\/stats/);
+  const orgName = (await page.getByRole("button", { name: "Точка" }).innerText()).trim();
+  const org = await db.organization.findFirstOrThrow({ where: { name: orgName }, select: { id: true } });
+  await db.payRate.deleteMany({ where: { organizationId: org.id } });
+  const first = await db.report.findFirstOrThrow({
+    where: { organizationId: org.id, deletedAt: null },
+    orderBy: { businessDate: "asc" },
+    select: { businessDate: true },
+  });
+  const firstDay = first.businessDate.toISOString().slice(0, 10);
+
+  await page.goto("/payroll");
+  const openDefault = () =>
+    page.getByText("Для всех (по умолчанию)", { exact: true }).locator("..").getByRole("button", { name: "Изменить" }).click();
+  await openDefault();
+  const dialog = page.locator("dialog[open]");
+  await expect(dialog.locator('input[name="effectiveFrom"]')).toHaveValue(firstDay);
+  await expect(dialog.getByText(/Посчитается с первого отчёта/)).toBeVisible();
+
+  // Уже есть ненулевая ставка — по умолчанию сегодня, прошлое не пересчитывается
+  const owner = await db.user.findUniqueOrThrow({ where: { login: "owner" }, select: { id: true } });
+  await db.payRate.create({ data: { organizationId: org.id, percentBp: 4000, effectiveFrom: new Date(firstDay), createdById: owner.id } });
+  await page.reload();
+  await openDefault();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bishkek" }).format(new Date());
+  await expect(page.locator('dialog[open] input[name="effectiveFrom"]')).toHaveValue(today);
+  await expect(page.locator("dialog[open]").getByText("Дни до этой даты считаются по прежней ставке.")).toBeVisible();
+  await db.payRate.deleteMany({ where: { organizationId: org.id } });
 });

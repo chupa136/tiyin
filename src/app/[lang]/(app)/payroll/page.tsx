@@ -10,6 +10,7 @@ import { getT } from "@/i18n/server";
 import { getContext } from "@/lib/context";
 import { formatDateTime, formatDay, todayInBishkek } from "@/lib/dates";
 import { roleLabel } from "@/lib/job-title";
+import { defaultRateStart } from "@/lib/payroll";
 import { firstPayDay, loadPayroll } from "@/lib/payroll-data";
 import { periodQuery } from "@/lib/period";
 import { applySaved, VIEW_COOKIES, viewValue } from "@/lib/saved-view";
@@ -118,7 +119,12 @@ async function Payroll({ searchParams }: { searchParams: PageProps<"/[lang]/payr
         <Card className="flex flex-col gap-2">
           <div className="font-semibold">{t.payroll.defaultTitle}</div>
           <div className="text-sm text-muted">{rateSummary(t, data.defaultNow)}</div>
-          <RateEditor targetUserId={null} today={today} initial={data.defaultNow} label={t.payroll.edit} />
+          <RateEditor
+            targetUserId={null}
+            start={defaultRateStart(data.defaultNow, data.orgFirstReport, today)}
+            initial={data.defaultNow}
+            label={t.payroll.edit}
+          />
         </Card>
 
         {data.people
@@ -135,7 +141,7 @@ async function Payroll({ searchParams }: { searchParams: PageProps<"/[lang]/payr
                 <div className="flex flex-wrap gap-2">
                   <RateEditor
                     targetUserId={p.userId}
-                    today={today}
+                    start={defaultRateStart(cur?.effective ?? null, data.firstReport.get(p.userId) ?? null, today)}
                     initial={cur?.own ?? cur?.effective ?? null}
                     label={cur?.own ? t.payroll.edit : t.payroll.setOwn}
                   />

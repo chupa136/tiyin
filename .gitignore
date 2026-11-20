@@ -51,3 +51,6 @@ next-env.d.ts
 # браузерные тесты: видео, отчёты
 /e2e-report/
 /e2e-results/
+
+# graphify: граф знаний (генерируется локально)
+/graphify-out/

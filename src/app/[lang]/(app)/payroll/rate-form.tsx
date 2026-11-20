@@ -5,6 +5,7 @@ import { useActionState, useState, useTransition } from "react";
 import { LazyDialog } from "@/components/lazy-dialog";
 import { Button, ErrorText, Field, Input, SuccessText, Switch } from "@/components/ui";
 import { useT } from "@/i18n/client";
+import { formatDay } from "@/lib/dates";
 import { amountToInput } from "@/lib/money";
 import { formatPercent, type PercentBase, type RateValues } from "@/lib/payroll";
 import {
@@ -21,15 +22,18 @@ const small =
 const moneyInput = (minor: number | undefined) => (minor ? amountToInput(minor) : "");
 
 /** Кнопка «Изменить / Задать свою» → окно с формой ставки. */
+export type RateStart = { day: string; fromFirstReport: boolean };
+
 export function RateEditor({
   targetUserId,
-  today,
+  start,
   initial,
   defaultBase = "OWN",
   label,
 }: {
   targetUserId: string | null;
-  today: string;
+  /** «Действует с» по умолчанию (TZ 12е Ж3) — defaultRateStart() */
+  start: RateStart;
   initial: RateValues | null;
   defaultBase?: PercentBase;
   label: string;
@@ -41,7 +45,7 @@ export function RateEditor({
         {label}
       </button>
       <LazyDialog open={open} onClose={() => setOpen(false)}>
-        <RateForm targetUserId={targetUserId} today={today} initial={initial} defaultBase={defaultBase} onDone={() => setOpen(false)} />
+        <RateForm targetUserId={targetUserId} start={start} initial={initial} defaultBase={defaultBase} onDone={() => setOpen(false)} />
       </LazyDialog>
     </>
   );
@@ -49,13 +53,13 @@ export function RateEditor({
 
 function RateForm({
   targetUserId,
-  today,
+  start,
   initial,
   defaultBase,
   onDone,
 }: {
   targetUserId: string | null;
-  today: string;
+  start: RateStart;
   initial: RateValues | null;
   defaultBase: PercentBase;
   onDone: () => void;
@@ -95,8 +99,12 @@ function RateForm({
         </div>
       </details>
       <input type="hidden" name="percentBase" value={base} />
-      <Field label={t.payroll.effectiveFrom} hint={t.payroll.effectiveHint}>
-        <Input name="effectiveFrom" type="date" defaultValue={today} required />
+      {/* Ставки не было — с первого отчёта (всё внесённое посчитается), была — с сегодня (TZ 12е Ж3) */}
+      <Field
+        label={t.payroll.effectiveFrom}
+        hint={start.fromFirstReport ? t.payroll.effectiveFirstHint(formatDay(start.day, t.lang)) : t.payroll.effectiveHint}
+      >
+        <Input name="effectiveFrom" type="date" defaultValue={start.day} required />
       </Field>
       <ErrorText>{state.error}</ErrorText>
       {state.ok && <SuccessText>{t.payroll.saved}</SuccessText>}

@@ -236,3 +236,19 @@ export function splitLeft(left: Record<string, number>): { owed: Record<string, 
   }
   return { owed, over };
 }
+
+/**
+ * «Действует с» по умолчанию в окне ставки (TZ 12е Ж3).
+ * Ставки ещё нет или она нулевая — с дня первого отчёта: первая ставка сразу считает всё, что уже внесено.
+ * Была ненулевая — с сегодня: прошлое не пересчитывается, пока владелец сам не выберет дату раньше.
+ * current — ставка, действующая сегодня (у человека — своя или «как у всех»).
+ */
+export function defaultRateStart(
+  current: RateValues | null,
+  firstReport: DayString | null,
+  today: DayString,
+): { day: DayString; fromFirstReport: boolean } {
+  const noRate = !current || isEmptyRate(current);
+  if (noRate && firstReport && firstReport < today) return { day: firstReport, fromFirstReport: true };
+  return { day: today, fromFirstReport: false };
+}

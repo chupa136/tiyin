@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeBalance, computePayroll, formatPercent, parsePercent, rateFor, seesBalance, type DayStat, type RateRow } from "./payroll";
+import { computeBalance, computePayroll, defaultRateStart, formatPercent, parsePercent, rateFor, seesBalance, type DayStat, type RateRow } from "./payroll";
 
 const rate = (p: Partial<RateRow> & Pick<RateRow, "id" | "effectiveFrom">): RateRow => ({
   userId: null,
@@ -197,5 +197,25 @@ describe("splitLeft", () => {
   it("плюс — должны, минус — переплата по модулю, ноль — никуда", () => {
     expect(splitLeft({ KGS: 1000, USD: -50, EUR: 0 })).toEqual({ owed: { KGS: 1000 }, over: { USD: 50 } });
     expect(splitLeft({ KGS: -131_580_00 })).toEqual({ owed: {}, over: { KGS: 131_580_00 } });
+  });
+});
+
+describe("defaultRateStart (TZ 12е Ж3)", () => {
+  const zero = { percentBp: 0, percentBase: "OWN" as const, perClient: 0, perShift: 0, perMonth: 0 };
+  const some = { ...zero, percentBp: 4000 };
+  const today = "2026-11-19";
+
+  it("ставки нет — с первого отчёта", () => {
+    expect(defaultRateStart(null, "2026-09-03", today)).toEqual({ day: "2026-09-03", fromFirstReport: true });
+  });
+  it("ставка нулевая — тоже с первого отчёта", () => {
+    expect(defaultRateStart(zero, "2026-10-10", today)).toEqual({ day: "2026-10-10", fromFirstReport: true });
+  });
+  it("была ненулевая — с сегодня", () => {
+    expect(defaultRateStart(some, "2026-09-03", today)).toEqual({ day: today, fromFirstReport: false });
+  });
+  it("отчётов ещё нет или первый — сегодня: с сегодня", () => {
+    expect(defaultRateStart(null, null, today)).toEqual({ day: today, fromFirstReport: false });
+    expect(defaultRateStart(null, today, today)).toEqual({ day: today, fromFirstReport: false });
   });
 });

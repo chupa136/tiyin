@@ -1,0 +1,17 @@
+# Секреты и данные — никогда не индексировать
+.env*
+!.env.example
+storage/
+backups/
+tools/
+
+# Сборка, зависимости, отчёты тестов
+node_modules/
+.next/
+out/
+build/
+coverage/
+e2e-report/
+e2e-results/
+*.tsbuildinfo
+.claude/
