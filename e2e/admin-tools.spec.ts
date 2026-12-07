@@ -4,7 +4,7 @@ import { confirmAppDialog, db, login, logout, userId } from "./helpers";
 
 test("подписка: просрочено → красная полоса у владельца; +1 месяц → полосы нет", async ({ page }) => {
   // Срок в прошлом ставим напрямую (как будто месяц прошёл)
-  await db.business.updateMany({ where: { name: "Барбершоп Тимура" }, data: { paidUntil: new Date("2026-01-31") } });
+  await db.business.updateMany({ where: { name: "Салон Тимура" }, data: { paidUntil: new Date("2026-01-31") } });
 
   await login(page, "owner");
   await expect(page.getByRole("alert").filter({ hasText: "Подписка не оплачена" })).toBeVisible();
@@ -12,7 +12,7 @@ test("подписка: просрочено → красная полоса у 
 
   await login(page, "admin");
   await expect(page).toHaveURL(/\/admin/);
-  const card = page.locator("div", { has: page.getByText("Барбершоп Тимура", { exact: true }) }).filter({ hasText: "Подписка" }).last();
+  const card = page.locator("div", { has: page.getByText("Салон Тимура", { exact: true }) }).filter({ hasText: "Подписка" }).last();
   await expect(card.getByText(/не оплачено с/)).toBeVisible();
   await card.getByRole("button", { name: "+1 месяц" }).click();
   await expect(card.getByText(/оплачено до .* осталось/)).toBeVisible();

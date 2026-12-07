@@ -17,7 +17,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: APP_NAME,
-  description: "Учёт оплат в барбершопе",
+  description: "Учёт оплат и выплат сотрудникам",
   applicationName: APP_NAME,
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
   // iPhone: открывать с экрана «Домой» без адресной строки

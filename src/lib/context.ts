@@ -15,7 +15,7 @@ export type OrgMembership = {
   title: string | null;
   largeAmountKgs: number;
   largeAmountUsd: number;
-  /** Подписка барбершопа оплачена по этот день (null — срок не ведётся). */
+  /** Подписка компании оплачена по этот день (null — срок не ведётся). */
   paidUntil: string | null;
 };
 

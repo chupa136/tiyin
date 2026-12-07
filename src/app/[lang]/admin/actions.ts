@@ -41,7 +41,7 @@ async function asAdmin(
 
 // ---------- Создание ----------
 
-/** Барбершоп + первая точка + владелец (новый аккаунт с временным паролем). */
+/** Компания + первая точка + владелец (новый аккаунт с временным паролем). */
 export async function createBusinessAction(_prev: CreateBusinessState, fd: FormData): Promise<CreateBusinessState> {
   const t = await getT();
   const admin = await adminOrNull();
@@ -71,12 +71,12 @@ export async function createBusinessAction(_prev: CreateBusinessState, fd: FormD
     return business.id;
   });
 
-  await logAdmin(admin.id, "Создан барбершоп", "business", businessId, `${businessName} (владелец ${ownerName} @${login})`);
+  await logAdmin(admin.id, "Создана компания", "business", businessId, `${businessName} (владелец ${ownerName} @${login})`);
   refresh();
   return { created: { name: ownerName, login, password } };
 }
 
-/** Новая точка барбершопа; владелец барбершопа сразу в ней владелец. */
+/** Новая точка компании; владелец компании сразу в ней владелец. */
 export async function createOrgAction(businessId: string, _prev: AdminState, fd: FormData): Promise<AdminState> {
   const t = await getT();
   return asAdmin(async () => {
@@ -146,7 +146,7 @@ export async function setUserBlockedAction(userId: string, blocked: boolean): Pr
 export async function setBusinessBlockedAction(businessId: string, blocked: boolean): Promise<ActionResult> {
   return asAdmin(async () => {
     const b = await db.business.update({ where: { id: businessId }, data: { blockedAt: blocked ? new Date() : null } });
-    return { ok: true, log: [blocked ? "Заблокирован барбершоп" : "Разблокирован барбершоп", "business", businessId, b.name] };
+    return { ok: true, log: [blocked ? "Заблокирована компания" : "Разблокирована компания", "business", businessId, b.name] };
   });
 }
 
@@ -275,7 +275,7 @@ export async function deleteBusinessAction(businessId: string): Promise<ActionRe
       db.organization.deleteMany({ where: { id: { in: ids } } }),
       db.business.delete({ where: { id: businessId } }),
     ]);
-    return { ok: true, log: ["Удалён пустой барбершоп", "business", businessId, b.name] };
+    return { ok: true, log: ["Удалена пустая компания", "business", businessId, b.name] };
   });
 }
 

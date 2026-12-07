@@ -71,7 +71,7 @@ export async function adminKpis(today: DayString) {
   return { today: today_, activeMasters: masters.length, duplicates, late, orgs, blockedUsers, users, unpaid, newFeedback };
 }
 
-// ---------- Обзор: дерево владелец → барбершоп → точки → люди ----------
+// ---------- Обзор: дерево владелец → компания → точки → люди ----------
 
 export type TreeMember = {
   membershipId: string;
@@ -310,7 +310,7 @@ export async function reportsStamp(organizationId?: string): Promise<string> {
   return [count, m.serverReceivedAt?.getTime() ?? 0, m.editedAt?.getTime() ?? 0, m.deletedAt?.getTime() ?? 0].join(":");
 }
 
-/** Все точки для фильтра: «Барбершоп — Точка». */
+/** Все точки для фильтра: «Компания — Точка». */
 export function allOrgs() {
   return db.organization.findMany({
     orderBy: [{ business: { name: "asc" } }, { name: "asc" }],

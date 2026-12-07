@@ -1,4 +1,4 @@
-// Админ с нуля заводит барбершоп → владелец входит, меняет временный пароль → создаёт мастера → мастер входит.
+// Админ с нуля заводит компанию → владелец входит, меняет временный пароль → создаёт мастера → мастер входит.
 import { expect, test, type Page } from "@playwright/test";
 import { login, logout } from "./helpers";
 
@@ -19,7 +19,7 @@ async function changeTempPassword(page: Page, next: string) {
   await page.getByRole("button", { name: "Сохранить" }).click();
 }
 
-test("новый барбершоп от админа до первого мастера", async ({ page }) => {
+test("новая компания от админа до первого мастера", async ({ page }) => {
   const suffix = Date.now().toString(36).slice(-5);
   const ownerLogin = `own_${suffix}`;
   const masterLogin = `mas_${suffix}`;
@@ -27,13 +27,13 @@ test("новый барбершоп от админа до первого мас
   // Админ
   await login(page, "admin");
   await expect(page).toHaveURL(/\/admin/);
-  await page.getByRole("button", { name: /Новый барбершоп/ }).click();
-  await page.getByLabel("Название барбершопа").fill(`Тест ${suffix}`);
+  await page.getByRole("button", { name: /Новая компания/ }).click();
+  await page.getByLabel("Название компании").fill(`Тест ${suffix}`);
   await page.getByLabel("Название первой точки").fill("Главная");
   await page.getByLabel("Имя владельца").fill("Тест Владелец");
   await page.getByLabel("Логин владельца").fill(ownerLogin);
-  await page.getByRole("button", { name: "Создать барбершоп" }).click();
-  await expect(page.getByText("Барбершоп создан")).toBeVisible();
+  await page.getByRole("button", { name: "Создать компанию" }).click();
+  await expect(page.getByText("Компания создана")).toBeVisible();
   const owner = await readCredentials(page);
   expect(owner.login).toBe(ownerLogin);
   await page.keyboard.press("Escape");

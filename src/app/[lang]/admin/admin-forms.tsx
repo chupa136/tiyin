@@ -197,7 +197,7 @@ export function AdminHeaderActions() {
 
 const chipBtn = "rounded-xl border px-2.5 py-1 text-xs font-medium transition active:scale-95 disabled:opacity-50";
 
-/** Подписка барбершопа: статус + «+1 месяц», «+1 год», своя дата, «не вести». */
+/** Подписка компании: статус + «+1 месяц», «+1 год», своя дата, «не вести». */
 export function SubscriptionControls({
   businessId,
   statusText,

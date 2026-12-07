@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_NAME,
     short_name: APP_NAME,
-    description: "Учёт оплат в барбершопе",
+    description: "Учёт оплат и выплат сотрудникам",
     lang: "ru",
     start_url: "/",
     scope: "/",

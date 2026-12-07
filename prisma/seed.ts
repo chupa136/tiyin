@@ -51,7 +51,7 @@ async function main() {
   const bakyt = await user("bakyt", "Бакыт"); // без точки, с приглашением
 
   const business = await db.business.create({
-    data: { name: "Барбершоп Тимура", ownerId: owner.id },
+    data: { name: "Салон Тимура", ownerId: owner.id },
   });
   const center = await db.organization.create({
     data: { businessId: business.id, name: "Центр", address: "ул. Киевская, 100" },

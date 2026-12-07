@@ -89,7 +89,7 @@ async function Overview() {
   );
 }
 
-/** Статус подписки словами и цветом для карточки барбершопа. */
+/** Статус подписки словами и цветом для карточки компании. */
 function subscriptionView(t: Dictionary, paidUntil: string | null): { statusText: string; tone: "ok" | "warn" | "bad" | "none" } {
   const s = subscriptionStatus(paidUntil, todayInBishkek());
   if (s.kind === "none") return { statusText: t.admin.subNone, tone: "none" };

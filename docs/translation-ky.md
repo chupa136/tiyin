@@ -466,23 +466,23 @@
 | `exportXlsx.hint` | Скачать отчёты за выбранный период в Excel | Тандалган мезгилдеги отчётторду Excel'ге жүктөп алуу | Download reports for the chosen period as Excel |  |
 | `admin.newCount` | ƒ Новых: 5 | ƒ Жаңы: 5 | ƒ New: 5 |  |
 | `admin.title` | Админка | Админка | Admin |  |
-| `admin.summary` | ƒ Барбершопов: 5 · точек: 5 · пользователей: 5 | ƒ Барбершоптор: 5 · филиалдар: 5 · колдонуучулар: 5 | ƒ Barbershops: 5 · locations: 5 · users: 5 |  |
-| `admin.businesses` | Барбершопы | Барбершоптор | Barbershops |  |
-| `admin.noBusinesses` | Пока нет ни одного барбершопа | Азырынча бир да барбершоп жок | No barbershops yet |  |
+| `admin.summary` | ƒ Компаний: 5 · точек: 5 · пользователей: 5 | ƒ Компаниялар: 5 · филиалдар: 5 · колдонуучулар: 5 | ƒ Companies: 5 · locations: 5 · users: 5 |  |
+| `admin.businesses` | Компании | Компаниялар | Companies |  |
+| `admin.noBusinesses` | Пока нет ни одной компании | Азырынча бир да компания жок | No companies yet |  |
 | `admin.owner` | Владелец | Ээси | Owner |  |
 | `admin.staff` | ƒ 5 сотрудников | ƒ 5 кызматкер | ƒ 5 employees |  |
 | `admin.today` | Сегодня | Бүгүн | Today |  |
 | `admin.noReportsToday` | сегодня оплат нет | бүгүн төлөм жок | no payments today |  |
 | `admin.archived` | в архиве | архивде | archived |  |
-| `admin.newBusiness` | Новый барбершоп | Жаңы барбершоп | New barbershop |  |
-| `admin.newBusinessHint` | Создаётся барбершоп, его первая точка и аккаунт владельца. | Барбершоп, анын биринчи филиалы жана ээсинин аккаунту түзүлөт. | Creates the barbershop, its first location and the owner's account. |  |
-| `admin.businessName` | Название барбершопа | Барбершоптун аталышы | Barbershop name |  |
+| `admin.newBusiness` | Новая компания | Жаңы компания | New company |  |
+| `admin.newBusinessHint` | Создаётся компания, её первая точка и аккаунт владельца. | Компания, анын биринчи филиалы жана ээсинин аккаунту түзүлөт. | Creates the company, its first location and the owner's account. |  |
+| `admin.businessName` | Название компании | Компаниянын аталышы | Company name |  |
 | `admin.firstOrgName` | Название первой точки | Биринчи филиалдын аталышы | First location name |  |
 | `admin.ownerName` | Имя владельца | Ээсинин аты | Owner's name |  |
 | `admin.ownerLogin` | Логин владельца | Ээсинин логини | Owner's login |  |
-| `admin.createBusiness` | Создать барбершоп | Барбершоп түзүү | Create barbershop |  |
-| `admin.businessCreated` | Барбершоп создан. Передайте владельцу логин и пароль: | Барбершоп түзүлдү. Ээсине логин жана сырсөздү бериңиз: | Barbershop created. Give the owner the login and password: |  |
-| `admin.invalidBusinessName` | Введите название барбершопа | Барбершоптун аталышын жазыңыз | Enter the barbershop name |  |
+| `admin.createBusiness` | Создать компанию | Компания түзүү | Create company |  |
+| `admin.businessCreated` | Компания создана. Передайте владельцу логин и пароль: | Компания түзүлдү. Ээсине логин жана сырсөздү бериңиз: | Company created. Give the owner the login and password: |  |
+| `admin.invalidBusinessName` | Введите название компании | Компаниянын аталышын жазыңыз | Enter the company name |  |
 | `admin.invalidOrgName` | Введите название точки | Филиалдын аталышын жазыңыз | Enter the location name |  |
 | `admin.addOrg` | Добавить точку | Филиал кошуу | Add location |  |
 | `admin.orgName` | Название точки | Филиалдын аталышы | Location name |  |
@@ -509,7 +509,7 @@
 | `admin.nav.log` | Журнал | Журнал | Log |  |
 | `admin.nav.app` | Открыть приложение | Колдонмону ачуу | Open app |  |
 | `admin.payoutsTitle` | Выплаты | Төлөмдөр | Payouts |  |
-| `admin.payoutsHint` | Все выплаты сотрудникам по всем барбершопам. Админ может изменить или удалить любую, даже подтверждённую — сотрудник и владелец получат уведомление. | Бардык барбершоптордогу кызматкерлерге төлөмдөр. Админ каалаганын, ырасталганын да өзгөртүп же өчүрө алат — кызматкерге жана ээсине билдирүү барат. | All payouts to staff across all barbershops. The admin can edit or delete any, even confirmed — the employee and the owner get a notification. |  |
+| `admin.payoutsHint` | Все выплаты сотрудникам по всем компаниям. Админ может изменить или удалить любую, даже подтверждённую — сотрудник и владелец получат уведомление. | Бардык компаниялардагы кызматкерлерге төлөмдөр. Админ каалаганын, ырасталганын да өзгөртүп же өчүрө алат — кызматкерге жана ээсине билдирүү барат. | All payouts to staff across all companies. The admin can edit or delete any, even confirmed — the employee and the owner get a notification. |  |
 | `admin.payoutsEmpty` | Выплат пока нет | Төлөмдөр азырынча жок | No payouts yet |  |
 | `admin.payoutsAll` | Все | Баары | All |  |
 | `admin.payoutsDeleted` | Удалённые | Өчүрүлгөндөр | Deleted |  |
@@ -534,7 +534,7 @@
 | `admin.subDate` | Указать дату | Датаны көрсөтүү | Set date |  |
 | `admin.subClear` | Не вести | Жүргүзбөө | Don't track |  |
 | `admin.subSave` | Сохранить | Сактоо | Save |  |
-| `admin.subConfirmClear` | Перестать вести срок оплаты для этого барбершопа? Полоса «оплатите» пропадёт. | Бул барбершоптун төлөм мөөнөтүн жүргүзүүнү токтотосузбу? «Төлөңүз» тактасы жоголот. | Stop tracking the payment date for this barbershop? The “please pay” banner will disappear. |  |
+| `admin.subConfirmClear` | Перестать вести срок оплаты для этой компании? Полоса «оплатите» пропадёт. | Бул компаниянын төлөм мөөнөтүн жүргүзүүнү токтотосузбу? «Төлөңүз» тактасы жоголот. | Stop tracking the payment date for this company? The “please pay” banner will disappear. |  |
 | `admin.kpiUnpaid` | Не оплачено | Төлөнгөн эмес | Unpaid |  |
 | `admin.addMember` | Добавить сотрудника | Кызматкер кошуу | Add employee |  |
 | `admin.addMemberHint` | Новый человек получит временный пароль. Если логин уже есть — ему уйдёт приглашение в эту точку. | Жаңы киши убактылуу сырсөз алат. Логин мурунтан бар болсо — ага ушул филиалга чакыруу кетет. | A new person gets a temporary password. If the login exists, they get an invitation to this location. |  |
@@ -581,7 +581,7 @@
 | `admin.kpi.users` | Пользователей | Колдонуучулар | Users |  |
 | `admin.kpi.blocked` | Заблокировано | Бөгөттөлгөн | Blocked |  |
 | `admin.kpi.feedback` | Новых отзывов | Жаңы пикирлер | New feedback |  |
-| `admin.tree` | Владельцы, барбершопы и точки | Ээлер, барбершоптор жана филиалдар | Owners, barbershops and locations |  |
+| `admin.tree` | Владельцы, компании и точки | Ээлер, компаниялар жана филиалдар | Owners, companies and locations |  |
 | `admin.blocked` | заблокирован | бөгөттөлгөн | blocked |  |
 | `admin.blockedOrg` | заблокирована | бөгөттөлгөн | blocked |  |
 | `admin.tempPassword` | временный пароль | убактылуу сырсөз | temporary password |  |
@@ -601,7 +601,7 @@
 | `admin.confirmType` | ƒ Чтобы подтвердить, впишите: Центр | ƒ Ырастоо үчүн жазыңыз: Центр | ƒ To confirm, type: Центр |  |
 | `admin.confirmBlockUser` | Человек не сможет войти, его выкинет со всех устройств. Отчёты и история останутся. Разблокировать можно в любой момент. | Киши кире албайт, бардык түзмөктөрдөн чыгарылат. Отчёттор жана тарых калат. Каалаган убакта бөгөттөн чыгарууга болот. | The person won't be able to sign in and will be signed out on all devices. Reports and history stay. You can unblock at any time. |  |
 | `admin.confirmBlockOrg` | Точка пропадёт у всех сотрудников, отчёты в неё вносить будет нельзя. Данные останутся. | Филиал бардык кызматкерлерден жоголот, ага отчёт кошууга болбойт. Маалымат калат. | The location will disappear for all employees, and no reports can be added. Data stays. |  |
-| `admin.confirmBlockBusiness` | Все точки барбершопа станут недоступны сотрудникам. Данные останутся. | Барбершоптун бардык филиалдары кызматкерлер үчүн жабылат. Маалымат калат. | All locations of the barbershop will become unavailable to employees. Data stays. |  |
+| `admin.confirmBlockBusiness` | Все точки компании станут недоступны сотрудникам. Данные останутся. | Компаниянын бардык филиалдары кызматкерлер үчүн жабылат. Маалымат калат. | All locations of the company will become unavailable to employees. Data stays. |  |
 | `admin.confirmDelete` | Удаление насовсем — вернуть будет нельзя. | Биротоло өчүрүү — кайтарууга болбойт. | Permanent deletion — it can't be undone. |  |
 | `admin.confirmRemove` | Человек больше не будет видеть эту точку. Его отчёты останутся. Вернуть можно в любой момент. | Киши бул филиалды мындан ары көрбөйт. Анын отчёттору калат. Каалаган убакта кайтарууга болот. | The person will no longer see this location. Their reports stay. You can bring them back at any time. |  |
 | `admin.newName` | Новое название | Жаңы аталышы | New name |  |
